@@ -1094,49 +1094,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 146,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "a8cf70ca34f95e008f3951d82552760c3b33149ad5656ce09c18832a38e10440",
-    "caller_obligations": "free_frame caller must retire Rust references, CPU translations and device access first. Ledger validates generation/owner/pins and bitmap validates live allocation before invoking scrub.",
-    "aliasing_lifetime": "MemoryState remains in static ScopedCell; higher-ranked callbacks prevent escaping state borrows. Physical raw access spans exact pages only. Grant identities alone never authorize dereferencing retired pages except the serialized validation observation.",
-    "synchronization": "One admitted BSP, IRQ masking, execution-scope admission and nonwaiting cell CAS protect allocator/ledger/zero/scrub transaction. No ordinary IRQ/emergency memory entry, SMP or device concurrency is admitted.",
-    "assembly": "n/a: no inline assembly or custom calling convention at this site.",
-    "failure_containment": "Preinit/reentry/context refusal halts with IF clear. Exhaustion returns None without partial publication. Invalid/stale/pinned release rejects before scrub; callback failure retains live state. Probe failure returns false and boot validator stops rather than continuing.",
-    "evidence": [
-      "kernel/src/memory.rs",
-      "kernel/src/frame_grant.rs",
-      "kernel/src/physmem.rs",
-      "tools/test_memory_access.py",
-      "docs/MEMORY_ACCESS.md",
-      "docs/TLB_RETIREMENT.md"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/memory.rs",
-    "line": 153,
-    "column": 28,
-    "kind": "unsafe_block",
-    "sha256": "6abf10e13660a9fee46d43b60619e021a9f1539d1d3cc4deca32676c94563ee3",
-    "caller_obligations": "Only the validated grant-release/bitmap-preparation callback constructs the exclusive page array. Caller retired aliases and hardware users; current IRQ-masked BSP retains writable supervisor identity mapping until clearing completes.",
-    "aliasing_lifetime": "MemoryState remains in static ScopedCell; higher-ranked callbacks prevent escaping state borrows. Physical raw access spans exact pages only. Grant identities alone never authorize dereferencing retired pages except the serialized validation observation.",
-    "synchronization": "One admitted BSP, IRQ masking, execution-scope admission and nonwaiting cell CAS protect allocator/ledger/zero/scrub transaction. No ordinary IRQ/emergency memory entry, SMP or device concurrency is admitted.",
-    "assembly": "n/a: no inline assembly or custom calling convention at this site.",
-    "failure_containment": "Preinit/reentry/context refusal halts with IF clear. Exhaustion returns None without partial publication. Invalid/stale/pinned release rejects before scrub; callback failure retains live state. Probe failure returns false and boot validator stops rather than continuing.",
-    "evidence": [
-      "kernel/src/memory.rs",
-      "kernel/src/frame_grant.rs",
-      "kernel/src/physmem.rs",
-      "tools/test_memory_access.py",
-      "docs/MEMORY_ACCESS.md",
-      "docs/TLB_RETIREMENT.md"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/memory.rs",
-    "line": 195,
+    "line": 194,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "cedce7e2a5e9a2e2520628ff549c318f8019a4507840abba2994ef42ef1358dd",
@@ -1157,7 +1115,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 201,
+    "line": 200,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "e15a6b5710075c4f0cd7baef096fff993e84757797f31d9f1894ac3201e04d25",
@@ -1178,7 +1136,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 223,
+    "line": 238,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "2a8b286bc3704352c5dc8575e41a95d43b524d4ab8d005b7af0a09323c9ae44e",
@@ -1199,7 +1157,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 295,
+    "line": 331,
     "column": 53,
     "kind": "unsafe_block",
     "sha256": "d12d1c5feb625f0be98029f20a11832f9c1dc9732f12234e1a90a0e9191455dd",
@@ -1220,7 +1178,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 313,
+    "line": 349,
     "column": 29,
     "kind": "unsafe_block",
     "sha256": "72698f0c2f2715ab545b835ea20b0d82281e4d1145522e8a1f943b4a354cf3fe",
@@ -1241,7 +1199,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 320,
+    "line": 356,
     "column": 42,
     "kind": "unsafe_block",
     "sha256": "b60aab4c0b500eccdfefd40b89ea067498488d990e496366364194898d98fa06",
@@ -1262,7 +1220,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 330,
+    "line": 366,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "a595aef82c6164713f7ab015f55d246f03967b97000e45dcabce3925d109f339",
@@ -1283,7 +1241,7 @@
   },
   {
     "path": "kernel/src/memory.rs",
-    "line": 367,
+    "line": 403,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "123d73704eda2067d2aa597817d88afffdc5c7497a99aad6422616964d013697",
@@ -1649,31 +1607,8 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 366,
+    "line": 434,
     "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "0bdbfdee0d4cde6b43a15b5bb4ae040542a95c8aa78036ee544f4c750381e566",
-    "caller_obligations": "protect_kernel_page requires bootstrap phase and IF clear, valid supervisor aligned address and no W+X. Populate split huge-page children before edge publication; restore all edges, flush then free on any failure.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "n/a at this lexical site: ordinary Rust calls/raw operations; any CR3/INVLPG/AC instruction runs in separately reviewed local helper or nested asm site.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 447,
-    "column": 13,
     "kind": "asm_macro",
     "sha256": "5b002fc2349ac1791f42809b0e2cdaad906507644a3a1832f21ad582e0cca0a9",
     "caller_obligations": "After unlink of dedicated bootstrap guard, invalidate its prior BSP translation before verifying absence. Guard storage is reserved permanently and not reclaimed.",
@@ -1695,7 +1630,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 469,
+    "line": 396,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "6717170816cb6673068f1d8127e28edb908aeb668b44614441843580ab504bb0",
@@ -1718,7 +1653,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 470,
+    "line": 397,
     "column": 5,
     "kind": "unsafe_extern",
     "sha256": "80d5b46f69de4997dc32b1d83a89ab6b0d88a9e7556bbb06ce0e8fa9ab664243",
@@ -1741,30 +1676,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 507,
-    "column": 5,
-    "kind": "asm_macro",
-    "sha256": "5b002fc2349ac1791f42809b0e2cdaad906507644a3a1832f21ad582e0cca0a9",
-    "caller_obligations": "After unlink of dedicated bootstrap guard, invalidate its prior BSP translation before verifying absence. Guard storage is reserved permanently and not reclaimed.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "INVLPG takes explicit address register, nostack and preserves_flags, with memory effects retained (no nomem). CPL0 admitted BSP invalidates current alias after page-table write; no PCID/global retention is enabled.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 515,
+    "line": 442,
     "column": 5,
     "kind": "unsafe_extern",
     "sha256": "1d8afdc2d5b83f703042f0558802a4ae6565ffbb183797f5adef0b47ca4747d9",
@@ -1787,76 +1699,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 576,
-    "column": 5,
-    "kind": "unsafe_extern",
-    "sha256": "d42b5b60abd00fdfe5108288cf94718b1efda4e5ef64fb70c505775e5d1b2ec5",
-    "caller_obligations": "Linker text boundary symbols identify sole executable kernel interval during final sealing; addresses only, no symbol contents or mutation.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "C linkage for immutable linker boundary symbols only; addresses are observed without reading symbol bytes. Linker script controls section boundaries; no call/clobber/stack transition.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 584,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "3b5e8c68d339bd059b00fa8bcd8188b95aa9fa0f9e637918eec6ea321ee16ef5",
-    "caller_obligations": "seal_table starts at live bootstrap hierarchy depth four; bounded recursion visits owned cloned tables. Kernel text must be exact RO 4KiB leaves; all other leaves become NX before sealing/root reload.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "n/a at this lexical site: ordinary Rust calls/raw operations; any CR3/INVLPG/AC instruction runs in separately reviewed local helper or nested asm site.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 609,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "77e5084e608cedeb8085f552e462cba8d045eac8a0cb14a3822bfce51107f76f",
-    "caller_obligations": "IF clear with kernel root active and no process roots: finish global restrictions, CR3-reload old permissions, verify hardware root then permanently seal metadata. Failed sealing is boot-fatal at caller.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "n/a at this lexical site: ordinary Rust calls/raw operations; any CR3/INVLPG/AC instruction runs in separately reviewed local helper or nested asm site.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 630,
+    "line": 580,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "861a0af9719b610d98ccc113c280ab98a703a5ccaff9706baa7c816d51b8782d",
@@ -1879,7 +1722,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 659,
+    "line": 609,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "6a8de4c599d7bb6b15b23f1612502ba763e47af13777cef83e6a38313282d1a3",
@@ -1902,7 +1745,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 675,
+    "line": 625,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "1ec1c6253ce1aac6b65f8e9201328eb113a26a35fec782c63b604e8143fcb8f0",
@@ -1925,7 +1768,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 690,
+    "line": 640,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "a693e1021b30a55d65768d95129b5ee040851d077cee6879fe70f024c1a33998",
@@ -1948,7 +1791,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 801,
+    "line": 755,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "d2767acd71f5e5328d16cf13813aa30a24ca517e6f27667bbc5fbf15807e63e0",
@@ -1971,7 +1814,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 850,
+    "line": 804,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "ce1c20fa159c48838b49f7d668cb8c0cfe7a29ffb12e81cdae0c483689f9f3f1",
@@ -1994,7 +1837,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 875,
+    "line": 829,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "333e7305e019689615f605a46541449b2ab85e2f1eac3113702fa172ba4e9c41",
@@ -2017,7 +1860,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 884,
+    "line": 838,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "4bcbcf792db36864359806abae48b9d325c525f6f79d2c8b37035f11ed7671b5",
@@ -2040,7 +1883,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 937,
+    "line": 891,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "8cf459abc9a606b039474399786b252ac1ab049ae364809925ce81f334952799",
@@ -2063,7 +1906,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 970,
+    "line": 924,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8d5103716905729b14139df8aabd4be132db0db57a62c9afb5d3f1d49a8f8eb0",
@@ -2086,53 +1929,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1007,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "a41e335c71153103be849b3e502fd0290a60f0bc5cf520129269618e87c52428",
-    "caller_obligations": "Destroy rejects stale/active root and active export borrowers. Validate complete ownership/tree and all imports/exports before first mutation; revoke exports, unlink recursively, retire pins, scrub and release root last.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "n/a at this lexical site: ordinary Rust calls/raw operations; any CR3/INVLPG/AC instruction runs in separately reviewed local helper or nested asm site.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 1071,
-    "column": 1,
-    "kind": "unsafe_impl",
-    "sha256": "3b4eeaad977b824ea9264050d93cbd864d4e9e687d9a590f6b5b98b5a551dc3c",
-    "caller_obligations": "TableMemory adapter supplies exclusively owned zeroed identity-mapped grants; read/write preserve raw copied hardware entries. release accepts only newly allocated unpublished clone tables, never source leaves.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "n/a at this lexical site: ordinary Rust calls/raw operations; any CR3/INVLPG/AC instruction runs in separately reviewed local helper or nested asm site.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 1073,
+    "line": 1043,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "e90a1c3bcf43ced65bcee661138f0f7c78662f53d170980215daca3063863e1b",
@@ -2155,7 +1952,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1075,
+    "line": 1045,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "f459848d26d0196445c91e6643c79081b7a287f45ad1ac5b11ecb77a78a033e0",
@@ -2178,7 +1975,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1078,
+    "line": 1048,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "758a59e59e6e627d5edfebc71442d2b272aabd983438e008a429c259a8572677",
@@ -2201,7 +1998,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1084,
+    "line": 1054,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "1f0102d72112f29d95f482805a6849e99c55b879195ed24da2bd8534324dfbf4",
@@ -2224,7 +2021,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1090,
+    "line": 1060,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "22e3c84fa0b7343558bd90d73eadaa076613372cca2f11446fd3fdc4873cad01",
@@ -2247,7 +2044,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1095,
+    "line": 1065,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "4a0ecd761a0d056e165759f9470119f291ed1496bcabb09c29dd8281e6b87d87",
@@ -2270,7 +2067,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1117,
+    "line": 1087,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "3700150ea7a1189dfcacc9acb9c28c72b73170f8bfdbe83c58f42713b44fde2c",
@@ -2293,7 +2090,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1124,
+    "line": 1094,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "a291f13b4dd814e671ff300e6dd6cd0fb7ccb4130e47c1ccd1c04fea700bac3c",
@@ -2316,30 +2113,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1131,
-    "column": 1,
-    "kind": "unsafe_fn",
-    "sha256": "4dd6ded65752b9ebc4b0dd252c29ee7b069a948d64df1c7de10ed960927c624f",
-    "caller_obligations": "validate_user_table requires inactive translation-retired private tree and level 1..3 from fixed root traversal. Check each table owner before plain copied read; every leaf must have exact primary or RO/NX shared pin.",
-    "aliasing_lifetime": "Tables/grants remain live through each complete operation. Potentially active/shared entries use volatile raw copies, never &mut table references; inactive validation/teardown uses plain copies only after MMU retirement. User copies form no Rust references to user storage. AddressSpace is Copy but every authority operation validates generation; numeric translation does not grant release rights.",
-    "synchronization": "Single admitted BSP, no ordinary IRQ topology mutation and no emergency Rust entry. Mapping/copy/destruction hold without_interrupts across lifetime; boot setup requires IF clear and phase gate. Active-root switch readback publishes atomically only after CR3 retirement. PCID/global retention disabled; SMP is outside this implementation.",
-    "assembly": "n/a at this lexical site: ordinary Rust calls/raw operations; any CR3/INVLPG/AC instruction runs in separately reviewed local helper or nested asm site.",
-    "failure_containment": "Admission rejects stale/foreign/active roots, aliases, W+X and missing ownership before mutation. Mapping/split/clone exhaustion unlinks new edges, flushes where required, then frees exact grants. Destruction validates entire tree before unlink and asserts on impossible postcommit ownership mismatch; boot/control-register mismatch halts rather than reclaiming under uncertain translations.",
-    "evidence": [
-      "kernel/src/paging.rs",
-      "kernel/src/page_table.rs",
-      "kernel/src/cpu_paging.rs",
-      "kernel/src/user_copy.rs",
-      "tools/test_memory_access.py",
-      "tools/test_cpu_features.py",
-      "docs/TLB_RETIREMENT.md",
-      "kernel/src/main.rs"
-    ],
-    "disposition": "reviewed"
-  },
-  {
-    "path": "kernel/src/paging.rs",
-    "line": 1168,
+    "line": 1141,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "31e8b3d405c6fb0d7b89b7f1effd98666f8370fb897c8007579531e423c8a06a",
@@ -2362,7 +2136,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1213,
+    "line": 1186,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "a322fa222ff0922c4ebfaaf1f05b89f6554c9145eabf08904fd2dbf85a91903e",
@@ -2385,7 +2159,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1220,
+    "line": 1193,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "d48bbc0a7d24ffaba41f7898692dad7bb099c23eac4e56a5095c5bd0ced36879",
@@ -2408,7 +2182,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1224,
+    "line": 1197,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "3d52edfad43a3e6c27973dff8340b674dba51b31d6f4b3c2e81385eaa09d16cf",
@@ -2431,7 +2205,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1225,
+    "line": 1198,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "47d8d2aa952cdf6f92f53be037f295d7510f2ba19cacbc73e98d02e46b517c2b",
@@ -2454,7 +2228,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1230,
+    "line": 1203,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "63d08af8ada6d1e5917189ead72ff0d9a81be44af960a7a5dae7f5a31c742f70",
@@ -2477,7 +2251,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1230,
+    "line": 1203,
     "column": 14,
     "kind": "asm_macro",
     "sha256": "8ac444808c92f34bac30a8b33286ae9faa81e489f5fceb916683f6227b752767",
@@ -2500,7 +2274,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1237,
+    "line": 1210,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "fbb0a06dbe1cfd366b2787d5bb95776efd5cb9f92a910b2ec69aeb7c80c794be",
@@ -2523,7 +2297,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1238,
+    "line": 1211,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "aec7f649982aadf48f8a24b5b0a05ac680676a6a4e1aef765296838eb715c1af",
@@ -2546,7 +2320,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1271,
+    "line": 1244,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2f79c3fac12c49ac3e15e85e154e64a747c31f02d2a854a9a6261c0fc697b4d7",
@@ -2569,7 +2343,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1293,
+    "line": 1294,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "99d5b2f131858c0c36067d5cbd0af2a966a9038a0c333ff74bf2606eb0297089",
@@ -2592,7 +2366,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1296,
+    "line": 1297,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "cf91c157f48c34f72a345be9c9c0cad2a1e9a60113d12337e0ba6fc6f5f584e9",
@@ -2615,7 +2389,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1330,
+    "line": 1331,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "99d5b2f131858c0c36067d5cbd0af2a966a9038a0c333ff74bf2606eb0297089",
@@ -2638,7 +2412,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1360,
+    "line": 1361,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "2f79c3fac12c49ac3e15e85e154e64a747c31f02d2a854a9a6261c0fc697b4d7",
@@ -2661,7 +2435,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1439,
+    "line": 1440,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "f145bb03ebd29ef2c858adef5e4aaa28ef0be03177700dbbab830ee28bba2214",
@@ -2684,7 +2458,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1465,
+    "line": 1466,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -2707,7 +2481,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1481,
+    "line": 1482,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "090bf32160db38212ea32f751e6f5cf7a04df85590c558e384680a9c5ac44ec8",
@@ -2730,7 +2504,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1500,
+    "line": 1501,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "f145bb03ebd29ef2c858adef5e4aaa28ef0be03177700dbbab830ee28bba2214",
@@ -2753,7 +2527,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1517,
+    "line": 1518,
     "column": 12,
     "kind": "unsafe_block",
     "sha256": "fa7d1b3895e0df801f993473c6e38b44fb978c644d4c9302cf4799fa5c3b8772",
@@ -2776,7 +2550,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1521,
+    "line": 1522,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "090bf32160db38212ea32f751e6f5cf7a04df85590c558e384680a9c5ac44ec8",
@@ -2799,7 +2573,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1535,
+    "line": 1536,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -2822,7 +2596,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1606,
+    "line": 1623,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "f145bb03ebd29ef2c858adef5e4aaa28ef0be03177700dbbab830ee28bba2214",
@@ -2845,7 +2619,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1683,
+    "line": 1700,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "630f8f59dd2008ccd2e32a0fffb43bb85fa31b0e426500f28965b3e1820b94ef",
@@ -2868,7 +2642,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1685,
+    "line": 1702,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "c88920f0f3611fb55a343b68b64ec5917ea6929ec5e998db2e2ab9ee1a7bda42",
@@ -2891,7 +2665,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1739,
+    "line": 1756,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
@@ -2914,7 +2688,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1742,
+    "line": 1759,
     "column": 29,
     "kind": "unsafe_block",
     "sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
@@ -2937,7 +2711,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1770,
+    "line": 1787,
     "column": 27,
     "kind": "unsafe_block",
     "sha256": "23e84607b635167669e479ee137a851bdddec22b000f5ce07c2966ebc578b6d2",
@@ -2960,7 +2734,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1818,
+    "line": 1835,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -2983,7 +2757,7 @@
   },
   {
     "path": "kernel/src/paging.rs",
-    "line": 1839,
+    "line": 1856,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "6a9eb93a3abced018f065659d59e508d44a4f511f6ced6d63234933935b33a2e",
@@ -3100,24 +2874,6 @@
     "disposition": "reviewed"
   },
   {
-    "path": "kernel/src/physmem.rs",
-    "line": 74,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "e060f95dd4cb5b6a5fcf4a17eb1c8c612a6788a7da2b730a3088d457cee0bc96",
-    "caller_obligations": "scrub_page receives an exclusive initialized 4096-byte array. Iterate only those bytes and issue volatile stores so clearing cannot be removed before allocation reuse.",
-    "aliasing_lifetime": "Byte pointers originate from successive exclusive element references inside the supplied array; no pointer or borrow escapes. Adjacent canaries remain untouched.",
-    "synchronization": "Caller owns array exclusively. Production caller validates bitmap/grant and retires mappings/device access under IRQ-masked memory scope before invoking scrub.",
-    "assembly": "n/a: no inline assembly or custom calling convention at this site.",
-    "failure_containment": "No fallible operation after array admission; complete page clearing precedes publishing free allocator bit. Preparation denial retains allocation.",
-    "evidence": [
-      "kernel/src/physmem.rs",
-      "kernel/src/memory.rs",
-      "docs/MEMORY_ACCESS.md"
-    ],
-    "disposition": "reviewed"
-  },
-  {
     "path": "kernel/src/scoped_cell.rs",
     "line": 22,
     "column": 1,
@@ -3152,5 +2908,411 @@
       "docs/COORDINATOR_ACCESS.md"
     ],
     "disposition": "reviewed"
+  },
+  {
+    "caller_obligations": "free_frame: the grant holder has ended every Rust reference, hardware translation and device access to the frame. An address alone grants nothing; the ledger checks slot, generation, owner and pins.",
+    "aliasing_lifetime": "The Grant is copied metadata. The page becomes exclusively the allocator's only after ledger and bitmap validation, and no reference to it is formed.",
+    "synchronization": "BSP only. with_memory masks local IRQs and holds the single allocator/ledger borrow for the whole operation; AP cores stay parked.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A stale, foreign, pinned or already-free grant returns false before the page is touched.",
+    "evidence": [
+      "kernel/src/memory.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/physmem.rs",
+      "docs/FRAME_GRANTS.md",
+      "docs/MEMORY_ACCESS.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/memory.rs",
+    "line": 146,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "404cf320684203fb68b06f5efef9e22e7db19e2f7cb1dc0818f61218d0d475b2"
+  },
+  {
+    "caller_obligations": "free_frame callback: entered only after ledger release validation and bitmap preparation accepted this exact live frame.",
+    "aliasing_lifetime": "Raw byte pointer to one identity-mapped supervisor page. scrub_raw_page writes without reading, so uninitialized padding left by typed DMA storage is never exposed as initialized bytes.",
+    "synchronization": "BSP only. with_memory masks local IRQs and holds the single allocator/ledger borrow for the whole operation; AP cores stay parked.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Denied releases never enter the callback. The scrub cannot fail and precedes reuse of the frame.",
+    "evidence": [
+      "kernel/src/memory.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/physmem.rs",
+      "docs/FRAME_GRANTS.md",
+      "docs/MEMORY_ACCESS.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/memory.rs",
+    "line": 153,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "19be356ad552dd29aa0cef1dc0cc3186d56389df6efe6d3007ffcdcfd83c3dbd"
+  },
+  {
+    "caller_obligations": "retire_queues: terminal reset observed, all descriptors cleared and all CPU queue access ended for this exact QueuePin.",
+    "aliasing_lifetime": "Borrows CPU-only pin metadata and returns the grants; no page is dereferenced.",
+    "synchronization": "BSP only. with_memory masks local IRQs and holds the single allocator/ledger borrow for the whole operation; AP cores stay parked.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A stale or mismatched pin returns None and leaves every page pinned. The sole driver caller treats None as a fatal ownership loss.",
+    "evidence": [
+      "kernel/src/memory.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/physmem.rs",
+      "docs/FRAME_GRANTS.md",
+      "docs/MEMORY_ACCESS.md",
+      "kernel/src/network_dma.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/memory.rs",
+    "line": 219,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "a7b19dfa4293957c12f366f844e4d5404bc1574145145bb24680689dc4579850"
+  },
+  {
+    "caller_obligations": "edit_supervisor: the mode, root and NX checks above admitted this bootstrap edit.",
+    "aliasing_lifetime": "PhysicalTables clones are exclusively owned identity-mapped grants. CR3 reload retires all earlier walks before old tables are freed.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Clone or edit failure returns an error with the live root untouched; a CR3 readback mismatch panics.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 368,
+    "column": 34,
+    "kind": "unsafe_block",
+    "sha256": "03ad7569b005d5efb51fa2c52d318dfa5cdc78f1d3b2ae7cbaad910700fa9630"
+  },
+  {
+    "caller_obligations": "protect_kernel_page: tighten one leaf of the private stage.",
+    "aliasing_lifetime": "The stage is unreachable by hardware until commit.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "An invalid address or permission discards the stage.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 384,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "7d86e0a67279c5f50c857ca7bd1b311a7e5c3cb716432860f8a94b8fd2de789a"
+  },
+  {
+    "caller_obligations": "memory-test-faults only: edits one real text leaf in the stage, then requests W+X so the edit must be refused.",
+    "aliasing_lifetime": "Only the private stage changes; the linker symbols supply addresses and are not read.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Assertions require the error, an unchanged CR3 and an unchanged allocation snapshot.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 458,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "ff67caff4dba467d7b0902d1ff4ecb3a5e1653d827fabc6315a6f186abb88bea"
+  },
+  {
+    "caller_obligations": "protect_kernel_image: tightens each linked text, rodata and data page in the stage.",
+    "aliasing_lifetime": "Linker intervals are checked nonempty and page-aligned at their end; only stage tables are written.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Any refused page discards the whole image edit, leaving the old permissions intact.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 494,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "6dc54edac007f02551f145aece6997b38f124452623efe314f1d17b6da20f0f4"
+  },
+  {
+    "caller_obligations": "seal_kernel_mappings: split each usable-memory 2 MiB region to writable NX leaves in the stage.",
+    "aliasing_lifetime": "Regions come from the validated boot map and are page-rounded; only stage tables are written.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A missing mapping or exhausted table budget discards the stage before sealing takes effect.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 523,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "e368994b9694095a52fb7ea783479e6c809efb6cb59a3f34a168f2b14ce9bf88"
+  },
+  {
+    "caller_obligations": "seal_kernel_mappings: declares the two kernel text boundary symbols from the linker script.",
+    "aliasing_lifetime": "Only addresses are taken with addr_of; the bytes are never read or written.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Declaration only. The seal walk rejects text that does not match exact read-only 4 KiB leaves.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 527,
+    "column": 9,
+    "kind": "unsafe_extern",
+    "sha256": "05d5ef8bd94f0d5145e6975aca970276c628c9c781b6b3e939610ebfc7bcc431"
+  },
+  {
+    "caller_obligations": "seal_table: caller passes the private stage root at level four, so recursion is bounded by level.",
+    "aliasing_lifetime": "Reads and writes only owned stage tables; child addresses come from present nonhuge entries cloned by this edit.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A huge, writable or partially overlapping text leaf returns false, and the stage is discarded.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 535,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "a15eea8345de1cb96b872c5a03bf62490a2fe0e8a89aa9988309e3729f319219"
+  },
+  {
+    "caller_obligations": "seal_kernel_mappings: runs seal_table over the complete stage before commit.",
+    "aliasing_lifetime": "No live table is written until the entire walk succeeds.",
+    "synchronization": "Bootstrap BSP with IF clear, CR3 equal to the bootstrap root and NX enabled, all checked before entry; no process root exists. PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A false result returns InvalidAddress and drops every staged restriction.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 563,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "3406ed60736262c4ec2c71323000223579106625022ad006c5c172c8dfd15203"
+  },
+  {
+    "caller_obligations": "destroy_user_address_space: a live authority grant and an inactive root, with every exporting borrower also inactive and checked.",
+    "aliasing_lifetime": "PrivateTables rejects a table visited twice. Grants, mapping pins, import counts and absence of borrowed buffers are validated before the first unlink; each edge is removed before its frame is scrubbed and freed.",
+    "synchronization": "BSP with IRQs masked for the whole operation. The inactive roots were retired by the CR3 switch away from them; PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "All refusals happen before mutation. Later mismatches are asserted invariants and panic rather than continue half destroyed.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 966,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "84f9ed060420808d49e8fbc47d29cfaa6a9328ea1f343d625eff33b128a4c862"
+  },
+  {
+    "caller_obligations": "TableMemory for PhysicalTables: allocate returns fresh zeroed KERNEL table grants; read and write take validated table addresses and slots.",
+    "aliasing_lifetime": "Tables are identity mapped and exclusively owned while cloned. release receives only detached, translation-retired tables, including old tables after commit, and never leaf frames.",
+    "synchronization": "BSP bootstrap or masked paging operation; no other walker edits these tables.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Exhaustion returns None before a table exists; a release that the ledger refuses panics.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 1041,
+    "column": 1,
+    "kind": "unsafe_impl",
+    "sha256": "69fd945b4d94daad707aa220993167974fad5af51f20de4bb4e3a3884d7f450f"
+  },
+  {
+    "caller_obligations": "validate_user_table: called on an inactive, translation-retired private tree from level three; recursion descends one level at a time.",
+    "aliasing_lifetime": "Each table must be unvisited and owned before its entries are read. Hardware cannot update A/D bits in an inactive tree, so plain reads do not race.",
+    "synchronization": "BSP with IRQs masked for the whole operation. The inactive roots were retired by the CR3 switch away from them; PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A foreign, repeated, huge, supervisor or unmatched entry is rejected before teardown changes anything.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 1101,
+    "column": 1,
+    "kind": "unsafe_fn",
+    "sha256": "f0eb5bf01692467d7f73388136084fe0410e6aa5b9dd28718e82aac4494a4c36"
+  },
+  {
+    "caller_obligations": "run_ownership_probe: edits an inactive probe tree that was never activated.",
+    "aliasing_lifetime": "Installs two edges to one empty owned table plus an unreachable spare grant, then clears both edges before freeing either page.",
+    "synchronization": "BSP with IRQs masked for the whole operation. The inactive roots were retired by the CR3 switch away from them; PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Asserts that teardown refuses the shared child and that the allocation count is unchanged. An early return happens only before edges are installed.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 1265,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "62a40892ec195aa0bd249435991ae37f47c7041a9af0e07481240c458c430f77"
+  },
+  {
+    "caller_obligations": "run_pressure_probe: retires a simulated lease and frees its buffer.",
+    "aliasing_lifetime": "The lease exposed no bytes, references or DMA, so nothing can still use the page.",
+    "synchronization": "BSP with IRQs masked for the whole operation. The inactive roots were retired by the CR3 switch away from them; PGE and PCID are off.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Both operations are asserted; the preceding check proves teardown refused while the lease was live.",
+    "evidence": [
+      "kernel/src/paging.rs",
+      "kernel/src/page_table.rs",
+      "kernel/src/cpu_paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md",
+      "tools/test_memory_access.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/paging.rs",
+    "line": 1613,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "c0235106494dc86a86648b4b04ae06523c1b82e78db5e81b48c1ac361a08fec7"
+  },
+  {
+    "caller_obligations": "scrub_page: safe wrapper over an exclusive 4096-byte array.",
+    "aliasing_lifetime": "The mutable borrow covers exactly the bytes written and outlives the call.",
+    "synchronization": "No shared state here. Callers hold the page exclusively; kernel callers mask IRQs on the BSP.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Cannot fail; adjacent-storage tests check its bounds.",
+    "evidence": [
+      "kernel/src/physmem.rs",
+      "kernel/src/memory.rs",
+      "docs/MEMORY_ACCESS.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/physmem.rs",
+    "line": 72,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "512efa0d005f558a27f715abb17561e3b1b60ed76ef7806dc4d1727ba50d926d"
+  },
+  {
+    "caller_obligations": "scrub_raw_page: caller owns PAGE_SIZE writable bytes with all references, hardware walks and device accesses ended.",
+    "aliasing_lifetime": "Takes a raw pointer so typed storage with uninitialized padding never needs a byte reference.",
+    "synchronization": "No shared state here. Callers hold the page exclusively; kernel callers mask IRQs on the BSP.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Clears one page only. It makes no claim about caches or physical remanence.",
+    "evidence": [
+      "kernel/src/physmem.rs",
+      "kernel/src/memory.rs",
+      "docs/MEMORY_ACCESS.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/physmem.rs",
+    "line": 80,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "02e834440d2e552a6b9169ec9b70acc9ac9a6afcf5266dcff7cc9654c5110925"
+  },
+  {
+    "caller_obligations": "scrub_raw_page loop: each offset is below PAGE_SIZE within the caller's page.",
+    "aliasing_lifetime": "Volatile byte stores only; no read and no reference.",
+    "synchronization": "No shared state here. Callers hold the page exclusively; kernel callers mask IRQs on the BSP.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "The stores cannot be elided; a compiler fence orders them before reuse.",
+    "evidence": [
+      "kernel/src/physmem.rs",
+      "kernel/src/memory.rs",
+      "docs/MEMORY_ACCESS.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/physmem.rs",
+    "line": 84,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "e61f1eabc45df54ccc56f9ddecc328dcea94f21c943d8a2e176e4a5406c89d64"
+  },
+  {
+    "caller_obligations": "Test fixture: scrubs a partly initialized local page and then reads it.",
+    "aliasing_lifetime": "MaybeUninit owns the page; assume_init follows the scrub that initializes every byte.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "The equality check fails if any byte is missed.",
+    "evidence": [
+      "kernel/src/physmem.rs",
+      "kernel/src/memory.rs",
+      "docs/MEMORY_ACCESS.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/physmem.rs",
+    "line": 405,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "d768820c31928692fcd4158907190a64729d7bd460286fd42fc5eefc90efa57d"
   }
 ]

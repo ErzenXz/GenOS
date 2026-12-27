@@ -24,8 +24,8 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "78100edb847e5fd229033d2455995805bfa18cdeba113fec5d1f12daeef25494",
-    "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81"
+    "kernel/src/network.rs": "6a92ecae31a19b672f70809e3ee968d59bac7a8111059bc9b5833b08e593dc97",
+    "kernel/src/socket.rs": "5a9007ce2115994e1f1bde05d56c2327338a1320997610a08283c821caf392c7"
   },
   "input_classes": {
     "malformed": "Bad frame/checksum/header/option extent; drop before TCP state mutation.",
@@ -247,8 +247,12 @@
         "SHLD-1"
       ],
       "status": "gap",
-      "behavior": "Passive ISNs are deterministic tuple/peer-sequence XOR values. Local sequence arithmetic uses wrapping u32; it is not a secure ISN generator.",
+      "behavior": "Active, compatibility and passive ISNs are 32-bit words from the reviewed CPU random source. A busy or failed advertised source refuses the connection before admission. CPUs without random instructions keep predictable tuple/peer-sequence XOR values. Local sequence arithmetic uses wrapping u32.",
       "implementation": [
+        {
+          "path": "kernel/src/network.rs",
+          "symbol": "protocol_id"
+        },
         {
           "path": "kernel/src/network.rs",
           "symbol": "start_tcp_passive"
@@ -265,10 +269,18 @@
           "roles": [
             "positive"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::advertised_entropy_failure_rejects_transactions_before_transmit_and_recovers",
+          "roles": [
+            "positive",
+            "negative"
+          ]
         }
       ],
       "gaps": [
-        "No clock/secret PRF ISN component, quiet-time or old-incarnation segment exclusion; entropy and long-session qualification remain open."
+        "ISNs are random, not clock-driven as MUST-8 describes, and there is no quiet-time or old-incarnation segment exclusion. CPUs without random instructions remain predictable. Physical entropy and long-session qualification remain open."
       ],
       "planned": [
         "Rapidly reuse the same tuple after close/reboot and inject retained segments; test a reviewed ISN generator."

@@ -221,6 +221,15 @@
     }
   },
   {
+    "path": "kernel/src/shell.rs",
+    "names": [
+      "CONSOLE"
+    ],
+    "class": "coordinator-owned",
+    "scope": "reference",
+    "contract": "Bootstrap coordinator only. The single irreversible recovery handoff borrows this ScopedCell once and its loop never returns, so no second borrow can occur. It keeps the volume-sized transfer buffer off the boot stack. No IRQ or AP access."
+  },
+  {
     "path": "kernel/src/smp.rs",
     "names": [
       "TABLES"

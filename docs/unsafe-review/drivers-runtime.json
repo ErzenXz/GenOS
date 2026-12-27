@@ -187,7 +187,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 127,
+    "line": 129,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "c310339d010c2c279dec79e3d8bdc635ba9247882638991d300a61bbe205ffc0",
@@ -205,7 +205,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 130,
+    "line": 132,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "17c7b12b790576fd937eb7f726ddfd58cd1f981940ec1fb7386e9d0084b8af7f",
@@ -223,7 +223,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 133,
+    "line": 135,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "3f568f289ddbf53aced0e01a8c08b8663d90f40db51a5e1be26743d1cdb1909d",
@@ -241,7 +241,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 136,
+    "line": 138,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "00dea65152448b96d0d5ddf452abeaf12431daf027379b4aebfe7ac7e715a65b",
@@ -259,7 +259,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 139,
+    "line": 141,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "1a6c18dc0212beeffb26ec78ecbc3d296d3fd9d71a685cb427653cb62ab59fa2",
@@ -277,7 +277,7 @@
   },
   {
     "path": "kernel/src/lib.rs",
-    "line": 142,
+    "line": 144,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "238b04576c64e3b2b07a66a69a9a15c9f6c008fa62d62f5039892dedddb70d60",
@@ -349,16 +349,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 615,
+    "line": 662,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "c2305149c658716e104b194b62e9615fa831e20b420d3db6edab277e2111918b",
     "disposition": "reviewed",
     "caller_obligations": "status: Read status byte only in admitted common region. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -369,16 +369,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 620,
+    "line": 667,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "8bc5f88f1dd33428f87455f40a6e4cf6e671119c033d9cd7332a993de569e860",
     "disposition": "reviewed",
     "caller_obligations": "set_status: Write status byte only in admitted common region. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -389,16 +389,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 626,
+    "line": 673,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "55db4f98ec58506678a40bdf20c26ea145113bb670d350dd4789cb385ac46829",
     "disposition": "reviewed",
     "caller_obligations": "device_features: Select/read both feature banks with exclusive bank selection. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -409,16 +409,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 637,
+    "line": 684,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "0a12b08d6b4b694b07bace4822226dd26de572b2de66471718f64f978756d638",
     "disposition": "reviewed",
     "caller_obligations": "driver_features: Select/read both driver banks; negotiation checks exact readback. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -429,16 +429,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 648,
+    "line": 695,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "1cfb8baac4b8bf4f7bef2089830a763fcb1d77ce4e9a67df2903b400a0405d9d",
     "disposition": "reviewed",
     "caller_obligations": "set_driver_features: Select/write both driver banks before FEATURES_OK and queue publication. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -449,56 +449,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 897,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "8639f55ca4216ee0e77979faf2d4a5f3d095360f1221f00e1c3f23c0655f82ee",
-    "disposition": "reviewed",
-    "caller_obligations": "has_tx_buffer: Borrow only optional CPU-only metadata; no device address covers it. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 903,
-    "column": 31,
-    "kind": "unsafe_block",
-    "sha256": "ec9702a8a542d13f7c7be75f106066007b18faf9669867fed79cd537a0931ea9",
-    "disposition": "reviewed",
-    "caller_obligations": "tx_buffer_address: Copy pinned TX address, ending metadata borrow before payload mutation. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 910,
+    "line": 1050,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "a19a6aabe8ba033662939f125bb4ebd5ea901981d8fedca039b17186daae0af6",
     "disposition": "reviewed",
     "caller_obligations": "tx_buffer_address: Host-only fallback returns live fixture TX buffer; production halts if no pin. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -509,16 +469,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 923,
+    "line": 1063,
     "column": 26,
     "kind": "unsafe_block",
     "sha256": "20d211d2ac77c4e1163dc9de0a3141cc3c6d13d074512a13348d35caf5aa1604",
     "disposition": "reviewed",
     "caller_obligations": "fail: Read common status after ready=false; do not infer reset. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -529,16 +489,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 925,
+    "line": 1065,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "303e3c564e2353fc7482a2575a974e1102bd10fa97b66964000783017b9a40b2",
     "disposition": "reviewed",
     "caller_obligations": "fail: Set FAILED preserving status; this never releases queue backing. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -549,16 +509,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 995,
+    "line": 1133,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "8eaa653bd2a9f7c10ed479f653e347fce8063296e1b70ba223b0ef37db7068d8",
     "disposition": "reviewed",
     "caller_obligations": "notify: Notify only checked aligned two-byte aperture and queue ID 0/1. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -569,78 +529,16 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1045,
-    "column": 20,
-    "kind": "unsafe_block",
-    "sha256": "f6a76f746e52f3d9c52da47824c9b5fd920d2e130de4a5bde702c131fb326500",
-    "disposition": "reviewed",
-    "caller_obligations": "transmit: Read idle used index before reserving or writing any TX payload. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 1062,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "45854134cd1e49b7153454e783eb74fdc1d555bad0a151f6ac53bbf3804a9927",
-    "disposition": "reviewed",
-    "caller_obligations": "transmit: Reserve TxQueue then bound/copy payload into pinned CPU-owned TX page; acquire exact completion before reuse. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/PERFORMANCE.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 1151,
-    "column": 9,
-    "kind": "unsafe_block",
-    "sha256": "2163b2b26bda8f14696915bfdabf7914a25ca4dc102c4307d5608ab31a8d2fde",
-    "disposition": "reviewed",
-    "caller_obligations": "receive: Acquire used prefix; validate all <=8 IDs/lengths/duplicates and exact fixed descriptor extents before first copy or repost. Caller must use the trusted identity-mapped coherent modern VirtIO reference device.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
-    "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
-    "evidence": [
-      "kernel/src/network_device.rs",
-      "kernel/src/rx_queue.rs",
-      "kernel/src/tx_queue.rs",
-      "kernel/src/virtio_profile.rs",
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/PERFORMANCE.md"
-    ]
-  },
-  {
-    "path": "kernel/src/network_device.rs",
-    "line": 1310,
+    "line": 1441,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "2ee31ee5f45f126d2d0710bdf878538913aa4629bfb5201255cf48da5539eafc",
     "disposition": "reviewed",
     "caller_obligations": "configure_msix: caller supplies trusted discovered table with a live mapped writable, u32-aligned, nonwrapping 16-byte extent. Discovery checks BAR+offset; validity of all four u32 accesses at offsets 0/4/8/12 depends on the trusted reference-device mapping contract. Mask function/table entry 0 before programming.",
-    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; queue and RX extents never reclaim. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
+    "aliasing_lifetime": "Permanent raw claim excludes competing CPU owners; ring and RX pages belong to one QueuePin group and stay pinned until observed terminal reset retires it. TX metadata tail is CPU-only. Payload is writable before release publication, readable after used acquire; caller packet is disjoint from private backing.",
     "synchronization": "One admitted BSP coordinator; IRQ updates only atomic readiness. Acquire/Release fences order queues; SeqCst precedes notify/config enable. No SMP/hostile DMA containment claim.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. Claim Drop never reauthorizes permanent queues.",
+    "failure_containment": "Invalid completion or timeout quarantines paths and retains pin/page. Only observed terminal reset authorizes descriptor clear, pin retirement and scrub/free. A reset timeout retains the ring, RX and TX pages; claim Drop never releases a pinned queue group.",
     "evidence": [
       "kernel/src/network_device.rs",
       "kernel/src/rx_queue.rs",
@@ -651,7 +549,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1348,
+    "line": 1479,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
@@ -671,7 +569,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1360,
+    "line": 1491,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
@@ -691,7 +589,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1377,
+    "line": 1508,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "e9e83a8b536ee6519faa114b6f25307a434100740e711f9db99811851d4382eb",
@@ -711,7 +609,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1381,
+    "line": 1512,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "373761bf6d432441e12f94927265a4e6323004fd3c49e87c3e4c86d4865a0dfa",
@@ -731,7 +629,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1385,
+    "line": 1516,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "35916b450fbc97ad17adc4592cb778bc5a099dfe391047c73e74780a4461f33b",
@@ -751,7 +649,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1389,
+    "line": 1520,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "c5bf5e9644b9e6ff3509daf175849128b18f8d96b025bd9c408554c9bdd4457f",
@@ -771,7 +669,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1393,
+    "line": 1524,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "b8435bcf714ac0a31ec5c2fb98d248bd586bd06cf2ccbe6d4b9ae2458a4fa717",
@@ -791,7 +689,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1397,
+    "line": 1528,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "bd2fba263873c0ab5c1e85f03c0d2fb9b2b2174ad306261ef4cd2ce54316e8c6",
@@ -811,7 +709,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1401,
+    "line": 1532,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "f915debd93090a431069d0b77c45d1fc5fb46708a876c969438c64a4817c5cea",
@@ -831,7 +729,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1438,
+    "line": 1569,
     "column": 24,
     "kind": "unsafe_block",
     "sha256": "46844d2f71ee5ca4662462eef5fe8e0e42595362b19545c728943f4c7c6e7588",
@@ -851,7 +749,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1461,
+    "line": 1592,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "7596704153e50ce6fb2c0c31fa160248387ee2a38aad2fca4e49f282b2ff1d70",
@@ -871,7 +769,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1483,
+    "line": 1614,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "d7ccd53f13a3afaefffea046e8c5daf4826e43b02fd1a3242359f599d3b68381",
@@ -891,7 +789,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1487,
+    "line": 1618,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7238e9e2594a3255e42108c880bc85fba1f145861b09e34fe6be4239d13c611f",
@@ -911,7 +809,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1600,
+    "line": 1731,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "778c96d15d1e55b8d66214b76bff28739942c274276d2f7180caa146e0060c86",
@@ -931,7 +829,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1604,
+    "line": 1735,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3d13644024622077f4d2c83f1843e2b8d804dbf53c351a2aff67962181bb6d9e",
@@ -951,7 +849,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1860,
+    "line": 2094,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "2a51966fbe0f7681d9d95061a7f5a9286e995ffa37f502663dc5c515229e642b",
@@ -971,7 +869,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1895,
+    "line": 2129,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "40d2a00c0e0f9dbd2c73f07abb13f1ccb04c4508a33e7045b4116c61c5c83f3c",
@@ -991,7 +889,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1904,
+    "line": 2138,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "50c07f41ae239daead9a04e7a340cbad57e0e3022cd841a1a1984d097366e69a",
@@ -1011,7 +909,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 1930,
+    "line": 2164,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "8b3b61c2de65c365332b6cfb3b747358cbd4ae5556bfaa648bba4d25e8deb88f",
@@ -1031,7 +929,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2028,
+    "line": 2262,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "076ee83702a9905ad22b5d516d9a4ac483de1f4a9a4edc43699ef071a4b9cd89",
@@ -1051,7 +949,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2067,
+    "line": 2301,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "57c91aaebfc054c46175b0c1e9d7e49af27d6cd72d689e8638e98a387472c319",
@@ -1071,7 +969,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2106,
+    "line": 2340,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "fac19e8cda0e17c9c81ae87362aea5180f4948569d5bf368a32136f1715bccf4",
@@ -1091,7 +989,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2154,
+    "line": 2388,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "45ece2562fcd37c8675191ceec33764b1a1a93b3d36637f9ba3bf98bff84b4c9",
@@ -1111,7 +1009,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2189,
+    "line": 2423,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "7d94986ab09a0cd623f83ee5d1568d8495eb00e0311ee00dabb4db89e99c3b4d",
@@ -1131,7 +1029,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2201,
+    "line": 2435,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "6cac5ddb695438ffc089af9a28d68c4e6cc20f492dd93f9268044153a957f883",
@@ -1151,7 +1049,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2224,
+    "line": 2458,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "c7ef7e4c3c2ccbbf9e7dce41cfcc9062965958c613ffd907ea0ec380a1dddb84",
@@ -1171,7 +1069,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2253,
+    "line": 2487,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "f44a4bd736aa69fa5a83312436a5d5a70f56f24e9199f79bc1c99800c89480e7",
@@ -1191,7 +1089,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2265,
+    "line": 2499,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a8f603db4416f721a6d79f8d098e6fe027a1ab9a9f74fccce43e39b0036f72d8",
@@ -1211,7 +1109,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2292,
+    "line": 2526,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "87e92ba04c7b8d2c8a12a89034077b6522443beff825a922ab5956a1e35fdc7e",
@@ -1231,7 +1129,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2335,
+    "line": 2569,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "849657fa9f5dda8b44a32cd1e666898d1043aff1a604d51f44b0e504c919c95e",
@@ -1251,7 +1149,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2384,
+    "line": 2618,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "0a35a33344efa95c90fc866268c445bef05925a50bab74b2b1b27f307e411abd",
@@ -1271,7 +1169,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2416,
+    "line": 2650,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "9a4335cf4dff84a77cf07bf54695216ca584612ed1924d1d4361f0c555064b8f",
@@ -1291,7 +1189,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2455,
+    "line": 2689,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "1d5260232d8c393bd32cddb73aa0bcd1e636fff309365a8a811c361b6f85bc40",
@@ -1311,7 +1209,7 @@
   },
   {
     "path": "kernel/src/network_device.rs",
-    "line": 2483,
+    "line": 2717,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "e15eae76ef08c25f53eb69d3102413e7bacd9290d6b40077a89345b67d837b13",
@@ -1426,50 +1324,12 @@
   },
   {
     "path": "kernel/src/network_dma.rs",
-    "line": 82,
-    "column": 1,
-    "kind": "unsafe_impl",
-    "sha256": "bf9f36ae5d7db848bb8eb3285d22f68ed9924a5bc879c827258565e2199c80cb",
-    "disposition": "fixed",
-    "caller_obligations": "bytes: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
-    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
-    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
-    "evidence": [
-      "kernel/src/network_dma.rs",
-      "kernel/src/dma_buffer.rs",
-      "kernel/src/frame_grant.rs",
-      "kernel/src/network_device.rs"
-    ]
-  },
-  {
-    "path": "kernel/src/network_dma.rs",
-    "line": 101,
+    "line": 111,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "4f5d36a6b4b0b3bbe1a8b27126c7aa8376020db0588f54942b18bc9f6e438bd4",
     "disposition": "reviewed",
     "caller_obligations": "retire_pin: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
-    "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
-    "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
-    "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
-    "failure_containment": "Wrong-owner/stale/pinned release denied, failed pin rolls back, release scrubs. Adapter does not itself establish device quiescence.",
-    "evidence": [
-      "kernel/src/network_dma.rs",
-      "kernel/src/dma_buffer.rs",
-      "kernel/src/frame_grant.rs",
-      "kernel/src/network_device.rs"
-    ]
-  },
-  {
-    "path": "kernel/src/network_dma.rs",
-    "line": 104,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "5479055d47f8d59e4ee3e0534fdba1c1f8966a5848316aebaf9f1cffd240aa2f",
-    "disposition": "reviewed",
-    "caller_obligations": "free_buffer: fresh Buffer allocation and pin admission must never publish on error; unsafe retirement/free callers must end all aliases and observe terminal reset or unpublished construction.",
     "aliasing_lifetime": "Production exact owner/generation ledger allocates fresh zeroed frames. Host fixture owns one live aligned Box page, refuses second allocation and clears only exact successful release.",
     "synchronization": "Production delegates to masked scoped memory owner; host fixture is synchronous, no real device.",
     "assembly": "No handwritten assembly here. Port and entry helpers carry their separately recorded ABI/clobber obligations.",
@@ -1719,7 +1579,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 998,
+    "line": 1093,
     "column": 23,
     "kind": "unsafe_block",
     "sha256": "06c310eefe7367754fe980a3dd50441e90ccd1498bd539f1cc7d974206efabc5",
@@ -1738,7 +1598,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1232,
+    "line": 1329,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9b9fb0a37b350e17a9e226b40cf0a59d1d20a7fc967580bcf97dcec692857417",
@@ -1757,7 +1617,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1244,
+    "line": 1341,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e6df77d0221046a67acc99f17d50ef095960fec40924a527d0addc5dc1deda00",
@@ -1776,7 +1636,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1284,
+    "line": 1381,
     "column": 20,
     "kind": "unsafe_block",
     "sha256": "b6c2e28b1a512b697b865c2d2605574ae1464e1fe87e45ec36085a6c267c4765",
@@ -1795,7 +1655,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1295,
+    "line": 1392,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "be0ff1069cb8aa9aa3f1837195abc696b4e51ce4a5c99a228282a3d8b7ba0c2b",
@@ -1814,7 +1674,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1318,
+    "line": 1415,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "39fb5b3290e3deb9acbbd6a8e26f746c506be1b7e1ab2fa3d390cf4ba47f7c96",
@@ -1833,7 +1693,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1323,
+    "line": 1420,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "57668df09e4419fd137d79a80108670d73d892a55c5c87556868dc71179ef9c6",
@@ -1852,7 +1712,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1328,
+    "line": 1425,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "69e9b0e41c4923ab3ec47571a4b7949ea03e27c6ed7c0b5b2fd6a3aa6019c41b",
@@ -1871,7 +1731,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1341,
+    "line": 1438,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "a9b28101e81cf6379c8314e8c45282db5b0aafc0d88a01d16cdef6025009797e",
@@ -1890,7 +1750,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1359,
+    "line": 1456,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "1c3568d37ec78c26a09ee4e8a3519cb61e5ac7b0a63206fe913df634ad113fcc",
@@ -1909,7 +1769,7 @@
   },
   {
     "path": "kernel/src/storage.rs",
-    "line": 1366,
+    "line": 1463,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "53d123d711d1896a0c03dd213641e2fac1f7c90f667e0df01a4d7274f01cdace",
@@ -1985,7 +1845,7 @@
   },
   {
     "path": "kernel/src/stream_probe.rs",
-    "line": 146,
+    "line": 147,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "c315896d5bcd07d661499e722e9ff632f9f7d4fe6d97b8e42fa496d8fe24fb15",
@@ -2004,7 +1864,7 @@
   },
   {
     "path": "kernel/src/stream_probe.rs",
-    "line": 203,
+    "line": 204,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "c146e9be579f9e9c4550208accc0d9ea9ec238dee182b8a60867e0629c0405e3",
@@ -2023,7 +1883,7 @@
   },
   {
     "path": "kernel/src/stream_probe.rs",
-    "line": 385,
+    "line": 386,
     "column": 27,
     "kind": "unsafe_block",
     "sha256": "8b718a9d38a5fef2e93a17300f51ddc07dc39fc614a4b63acf91a414818f65f3",
@@ -2042,7 +1902,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 1893,
+    "line": 1971,
     "column": 29,
     "kind": "unsafe_block",
     "sha256": "fe3c67f2a642ca920ca0bd07db860e11290edecbd4538d33bf626ab8d5aff2ff",
@@ -2061,7 +1921,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 2189,
+    "line": 2267,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "07ad3750ae8cfdfcd8d74d5633eae93dabb717364113fb540ec3957ec5ee45d2",
@@ -2080,7 +1940,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 2979,
+    "line": 3113,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "82861082af2167042927b49e242128a137b1a5a53421fc474865ec7f3a02a510",
@@ -2099,7 +1959,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 3270,
+    "line": 3407,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "87ecc97ca918ce699cac443d5a424e743b596b96b2a0ca686a0db088eb2a22b5",
@@ -2118,7 +1978,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 4053,
+    "line": 4200,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "de56fdd1748a31c30f23e86806333e71337ff780ed7992d9ce519557739688b8",
@@ -2137,7 +1997,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 4061,
+    "line": 4208,
     "column": 29,
     "kind": "unsafe_fn",
     "sha256": "7105bd854c1001e7f949bf6f9f55f225a21cc2eed5788df010c6b5e4ea23acdd",
@@ -2155,7 +2015,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6150,
+    "line": 6368,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
@@ -2174,7 +2034,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6214,
+    "line": 6471,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
@@ -2193,7 +2053,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6268,
+    "line": 6526,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
@@ -2212,7 +2072,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6288,
+    "line": 6553,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
@@ -2231,7 +2091,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6349,
+    "line": 6585,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
@@ -2307,7 +2167,7 @@
   },
   {
     "path": "kernel/src/userspace_syscall.rs",
-    "line": 187,
+    "line": 194,
     "column": 25,
     "kind": "unsafe_block",
     "sha256": "9124d97c8c61e594c310c9638b19e1f6f785442ca9ec42d26b73f5e952a79530",
@@ -2326,7 +2186,7 @@
   },
   {
     "path": "kernel/src/userspace_syscall.rs",
-    "line": 425,
+    "line": 432,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "06631acf0a569978cd6bf44f89628a406b0b3a1d307bec8f67622797147db9a2",
@@ -2437,5 +2297,525 @@
       "kernel/src/userspace_image.rs",
       "kernel/src/userspace_entry.rs"
     ]
+  },
+  {
+    "caller_obligations": "pin_slot: caller holds the unique DMA claim and passes its storage pointer.",
+    "aliasing_lifetime": "Projects one field with addr_of_mut and creates no reference. Production uses the queues field; host fixtures use the spare half of the legacy TX page, outside its advertised extent.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Pointer projection only; it neither publishes nor retires memory.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 405,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "3fca505d2c720d5192f6e8a53d87aadc06c54dbe704d9ead3280a8e70ec79985"
+  },
+  {
+    "caller_obligations": "allocate_queues: runs after observed reset or first negotiation and before any queue address reaches the device.",
+    "aliasing_lifetime": "Refuses when a group is already installed. Otherwise installs one fresh QueuePin and initializes both ring pages by raw volatile writes; the pages are aligned, exclusive and unpublished.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Allocation or pin failure returns false; the adapter rolls back only unpublished pages. An occupied slot is never overwritten.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 882,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "4c2e78ffa238c3e8cc565fdefaa03ecc2e2772765f1af679b477336c67e699f6"
+  },
+  {
+    "caller_obligations": "queue: any claim holder may resolve a ring address; callers bound their own access and device-ownership rules.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct. Returns a raw address of page 0 or 1 of the installed group; retirement removes the group before the page is freed.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Without an installed group production halts through reject_device_init instead of fabricating storage.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 901,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "e91eded5364f06fe05c0f44183acd96c3df7845d4d0e3c65a0b31590d5a7dae7"
+  },
+  {
+    "caller_obligations": "rx_address: the descriptor ID is asserted below eight before use.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct. Each ID selects one 2048-byte half of pinned pages 2 to 5, with no assumption that pages are contiguous.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "An out-of-range ID panics and a missing group halts; neither yields an address.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 921,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "8ed4ef68a2b8832746f1ae8cb395d5921e3e59e36147a45de08f122b95302961"
+  },
+  {
+    "caller_obligations": "stop_with: read whether a queue group is installed, after reset was observed.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Only inspects metadata. A reset timeout never reaches this site and retains everything.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 956,
+    "column": 27,
+    "kind": "unsafe_block",
+    "sha256": "2059527d99b965940f4eb770138a9ae2e5118937e43256344c79c67096b9e8b2"
+  },
+  {
+    "caller_obligations": "stop_with: take the TX allocation only after ready=false and observed zero device status.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct. take moves the unique PinnedBuffer out, so it cannot be released twice.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Production returns earlier when no group exists, so queue(true) resolves live memory.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 964,
+    "column": 26,
+    "kind": "unsafe_block",
+    "sha256": "ec55fbf084147f22af0b489cf321ee59fbf3b243910ffeeb58275afe6f6c3e76"
+  },
+  {
+    "caller_obligations": "stop_with: clear TX descriptor zero after observed reset and before its page is released.",
+    "aliasing_lifetime": "Aligned volatile raw write to the still-pinned TX ring; hardware queue access has ended.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory. Status readback plus an acquire fence precedes the write.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Release follows only after this write; a refused release halts the driver.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 968,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "2269783edf5dc2fdad8ba968400871a1faf0a29b87e72dd2004472baf22980a1"
+  },
+  {
+    "caller_obligations": "stop_with: hardware has stopped and ready=false excludes new RX or TX. Clears all sixteen descriptors before retiring the group.",
+    "aliasing_lifetime": "Queue pointers are last used before take moves the QueuePin out; release_queues then unpins, scrubs and frees the six pages. No later queue call can resolve them.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory. Status readback plus an acquire fence precedes retirement.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Ledger refusal panics rather than freeing a pinned page. A reset timeout skips this block and latches retention, even if status later reads zero.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 985,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "b3e984bb07c74eb067c4bed0d8d3442a83133c53f25568473515046ddcbf5be3"
+  },
+  {
+    "caller_obligations": "allocate_tx_buffer: copy the peer identity of the installed queue group.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct. Only the Owner value is copied.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "No installed group means no peer and the allocation is refused.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1014,
+    "column": 20,
+    "kind": "unsafe_block",
+    "sha256": "0e76c4ac4f6275c0e2ede8f1690ed63cba3a6db98434cc7d898a7b6051db1a13"
+  },
+  {
+    "caller_obligations": "allocate_tx_buffer: installs the TX buffer once, after has_tx_buffer reported none and before any TX publication.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct. The overwritten value is None, so no live buffer is dropped.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A failed allocation stores None and reports false.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1028,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "688e05f6c568792abd8d34f728907e858bc479f2e1129b4f09000aa9222479a3"
+  },
+  {
+    "caller_obligations": "has_tx_buffer: metadata query by the claim holder.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Returns a boolean only.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1037,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "211a949294a19afee003570771d72f932c38f8eb832e1f521a94416464a169b5"
+  },
+  {
+    "caller_obligations": "tx_buffer_address: copy the pinned TX address for the claim holder.",
+    "aliasing_lifetime": "pin_slot and tx_allocation are CPU-only fields outside every advertised descriptor extent; the temporary borrow ends inside this construct. No reference to page bytes is formed.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A missing buffer halts production instead of returning an address; host fixtures fall back to their owned array.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1043,
+    "column": 31,
+    "kind": "unsafe_block",
+    "sha256": "b1555d5d064a9c269265b67458e9126146239290070aa7cb60adf5a752a0a511"
+  },
+  {
+    "caller_obligations": "transmit: read the idle used index before reserving or writing a payload.",
+    "aliasing_lifetime": "One aligned volatile read of device-written ring memory in a pinned page; no reference is created.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory. An acquire fence follows the read.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "An unsolicited completion quarantines the queue before any buffer write.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1183,
+    "column": 20,
+    "kind": "unsafe_block",
+    "sha256": "5de72ac6df02adce06fb879a57987850577da6451447fa45a67dd94d31c9efdf"
+  },
+  {
+    "caller_obligations": "transmit: ready, not quarantined, frame length bounded, and TxQueue has reserved the single publication.",
+    "aliasing_lifetime": "CPU owns the TX page until the available index is released, and again only after a validated completion. Source frame and private DMA page are disjoint; writes stay within 2048 bytes.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory. Release fence before the index and notify; acquire fence after observing the used index.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Invalid completion or poll exhaustion quarantines both paths and retains the page and pin. No further buffer write follows.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1200,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "ba33555f47df072472032c47463e13aa4638b5cfb790e1212cfb2dd7131f1292"
+  },
+  {
+    "caller_obligations": "receive: ready and neither queue quarantined. The whole completion batch, IDs, duplicates, lengths and exact descriptor extents are admitted before the first copy.",
+    "aliasing_lifetime": "Reads only the admitted RX half and copies at most MAX_FRAME bytes into the caller's disjoint packet. The buffer returns to the device only after the copy.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory. Acquire fence after the used index; release fence before reposting.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A malformed advance, completion or descriptor quarantines RX and sets FAILED without copying. An oversized but valid frame is dropped and reposted.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1289,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "8964a864150f72a4dc85daaf3f2fe990776f5c705429606f5d1fc8057d3056ca"
+  },
+  {
+    "caller_obligations": "Test fixture: publishes one full RX batch into its own aligned pages.",
+    "aliasing_lifetime": "DriverFrames owns the boxed pages for the test. Raw writes stay in 2048-byte halves and ring slots below eight; no reference overlaps them.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Assertions check descriptor addresses, copied bytes and retirement counts.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 1997,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "21b445df601b9d2e5a5f9c62a238d5b9648ac808cd3a75e24e80f192d8c12a81"
+  },
+  {
+    "caller_obligations": "Test fixture: inspects descriptors and RX bytes after a deliberately failed reset.",
+    "aliasing_lifetime": "The failed reset retained the pinned fixture pages, which were fully initialized earlier. Shared slices end within each assertion.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Proves retention: any scrub, free or descriptor clear on timeout fails the assertions.",
+    "evidence": [
+      "kernel/src/network_device.rs",
+      "kernel/src/network_dma.rs",
+      "kernel/src/frame_grant.rs",
+      "docs/DMA_OWNERSHIP.md",
+      "docs/VIRTIO_PROFILE.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_device.rs",
+    "line": 2034,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "266e0e37d14cbeaac0d8547e7acbe7af4ad35e8f890893945be428f5cdcdd3ae"
+  },
+  {
+    "caller_obligations": "bytes: test-only view of page slot zero.",
+    "aliasing_lifetime": "Every page starts as an initialized zero array, and TX-only users write plain bytes. The shared borrow of self prevents mutation through the adapter while it lives. Queue tests do not use this helper.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "No production build contains it.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 82,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "6270c20a7936d91cd25029c18b3faa5f179f17e8a8e73e26fd894b0e224f8533"
+  },
+  {
+    "caller_obligations": "BufferMemory for the host DriverFrames: allocation must be fresh, aligned and exclusive; a denied pin must publish nothing.",
+    "aliasing_lifetime": "Each Box<Page> is separately owned and 4096-aligned. The live table refuses reuse, and ledger grants carry generation identity.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Cutoff and denial switches fail before a grant or pin exists; release scrubs only the exact validated page.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 90,
+    "column": 1,
+    "kind": "unsafe_impl",
+    "sha256": "688bcddd1799b7cd6a3e45515888836403316737b096678969b8c8b8fa1885ce"
+  },
+  {
+    "caller_obligations": "free_buffer (host): caller retired all queue access or never published the page.",
+    "aliasing_lifetime": "Ledger release resolves the exact page by address before any write.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A stale or pinned grant returns false without touching a page.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 114,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "b2d123c91d131167211be80b5caffb2f79b9ffe8056227fcbd98d3340d74f412"
+  },
+  {
+    "caller_obligations": "free_buffer callback (host): ledger validation succeeded for this page.",
+    "aliasing_lifetime": "Exclusive raw writes across one 4096-byte MaybeUninit page, without reading typed padding.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "The live flag clears and the free count rises only after the scrub.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 123,
+    "column": 13,
+    "kind": "unsafe_block",
+    "sha256": "2b5f711b9245dffc02d994c20c8930a60711ffd67d16de886ad959ef37a45675"
+  },
+  {
+    "caller_obligations": "allocate_queues rollback: frees only pages allocated in this call, with no pin or descriptor published.",
+    "aliasing_lifetime": "Each grant is consumed once from the local array; the device never saw an address.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Page exhaustion or pin denial returns None after releasing every partial page; a refused free panics.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 160,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "5ae94f87fe6dabef47901eca630b7e24d57a103c56cefae9859892f385decf57"
+  },
+  {
+    "caller_obligations": "release_queues: terminal reset observed, all descriptors cleared, CPU queue access ended.",
+    "aliasing_lifetime": "Consumes the QueuePin, so the same group cannot be retired again through safe code.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A ledger mismatch panics before any page is scrubbed.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 167,
+    "column": 9,
+    "kind": "unsafe_fn",
+    "sha256": "3055d4fc810b613dce227f678ccbc9d70c88280424aa8c5bcfbe914b0118a3e2"
+  },
+  {
+    "caller_obligations": "release_queues: forwards the caller's reset and descriptor-clear guarantee to the ledger.",
+    "aliasing_lifetime": "Passes a borrow of the owned pin; receives the six formerly pinned grants.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "None is treated as lost ownership and panics.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 172,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "e0de2937b4b14c3b98944e754df0e803a9eb92d895a271b34f94c9f566122f5e"
+  },
+  {
+    "caller_obligations": "release_queues: group retirement succeeded, so each page is unpinned and unused.",
+    "aliasing_lifetime": "Each returned grant is freed exactly once from the by-value array.",
+    "synchronization": "The sole BSP coordinator owns the permanent CPU claim and serializes every access. IRQ handlers only advance atomic epochs and never touch queue memory.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "A refused free panics instead of leaking silently.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 175,
+    "column": 21,
+    "kind": "unsafe_block",
+    "sha256": "5ae94f87fe6dabef47901eca630b7e24d57a103c56cefae9859892f385decf57"
+  },
+  {
+    "caller_obligations": "scrubbed: test-only check after the ledger reports no live page.",
+    "aliasing_lifetime": "All pages began zeroed and release scrubs all 4096 bytes, so every byte is initialized. The shared borrow ends in the comparison.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Any missed byte fails the owning assertion.",
+    "evidence": [
+      "kernel/src/network_dma.rs",
+      "kernel/src/dma_buffer.rs",
+      "kernel/src/frame_grant.rs",
+      "kernel/src/network_device.rs",
+      "docs/DMA_OWNERSHIP.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/network_dma.rs",
+    "line": 184,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "1a74fd5cf4924618a55ae3e4b00e740679cead48b3aae26a97fb2801148d0242"
   }
 ]

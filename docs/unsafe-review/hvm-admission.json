@@ -1,7 +1,7 @@
 [
   {
     "path": "kernel/src/paging.rs",
-    "line": 730,
+    "line": 684,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "65348598882ab36a9fde2459e47f99fe65412e559375614c7f4af78c6d17d85c",

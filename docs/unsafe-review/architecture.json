@@ -20,28 +20,7 @@
     "sha256": "a94f0ab0729c8260fb36ba3d23900816a54274b9e48f00a366773eb9be26fd4b"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:52:5 (unsafe_block): main::kernel_entry invokes claim_boot_cpu before serial/shared state; require CPL0, valid firmware stack, long mode and CPUID-gated MSR/APIC support before IA32_APIC_BASE read.",
-    "aliasing_lifetime": "RDMSR returns integer bits only, with no borrowed hardware state. BootClaim and the boot-stack claim are permanent and cannot be reset.",
-    "synchronization": "Entry clears IF before checking hardware BSP identity and irreversible phase claim; AP and repeat entry cannot initialize tables.",
-    "assembly": "RDMSR selects ECX=0x1b and declares EAX/EDX outputs; no stack/memory mutation, flags preserved. A missing feature is rejected before the instruction.",
-    "failure_containment": "Absent leaf/MSR/APIC or non-BSP role returns false; kernel_entry halts without shared UART access. This is admission, not SMP serialization.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/main.rs",
-      "kernel/src/boot_cpu.rs",
-      "tools/test_bsp.py"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 52,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "2f63328efccba19569ec47f8c37c155cd39b9bd830388cf0b578999fa879714e"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:53:9 (asm_macro): main::kernel_entry invokes claim_boot_cpu before serial/shared state; require CPL0, valid firmware stack, long mode and CPUID-gated MSR/APIC support before IA32_APIC_BASE read.",
+    "caller_obligations": "Site kernel/src/arch.rs:53:5 (unsafe_block): main::kernel_entry invokes claim_boot_cpu before serial/shared state; require CPL0, valid firmware stack, long mode and CPUID-gated MSR/APIC support before IA32_APIC_BASE read.",
     "aliasing_lifetime": "RDMSR returns integer bits only, with no borrowed hardware state. BootClaim and the boot-stack claim are permanent and cannot be reset.",
     "synchronization": "Entry clears IF before checking hardware BSP identity and irreversible phase claim; AP and repeat entry cannot initialize tables.",
     "assembly": "RDMSR selects ECX=0x1b and declares EAX/EDX outputs; no stack/memory mutation, flags preserved. A missing feature is rejected before the instruction.",
@@ -57,33 +36,33 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 53,
-    "column": 9,
-    "kind": "asm_macro",
-    "sha256": "c57f04c524aa97c335d70ed41c27b34975733c75d41d04a56aad638e630013f2"
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "2f63328efccba19569ec47f8c37c155cd39b9bd830388cf0b578999fa879714e"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:71:3 (unsafe_attribute): main calls enter_boot_stack only after irreversible BSP plus boot-stack claim; BootInfo is immutable for boot lifetime, ELF BSS identity mapped, IF clear, entry callback never returns.",
-    "aliasing_lifetime": "Naked entry uses raw BSS payload geometry, excluding guards; no Rust stack slice/reference forms. The original firmware frame is abandoned permanently.",
-    "synchronization": "Only the hardware-admitted BSP can consume this stack claim; no second entrant may clear or use the stack.",
-    "assembly": "SysV64 arguments RDI/RSI are saved in R8/R9 across REP STOSQ; CLD establishes forward clearing. RDI reaches 16-byte aligned payload top, becomes RSP; CALL gives callee RSP mod16=8. RBP is cleared, callback never returns; UD2 catches an unexpected return. Naked ABI has no compiler epilogue/clobber assumptions.",
-    "failure_containment": "No fallible operation after stack transfer; invalid admission halts before transfer. Watermark clearing excludes both inaccessible guards.",
+    "caller_obligations": "Site kernel/src/arch.rs:54:9 (asm_macro): main::kernel_entry invokes claim_boot_cpu before serial/shared state; require CPL0, valid firmware stack, long mode and CPUID-gated MSR/APIC support before IA32_APIC_BASE read.",
+    "aliasing_lifetime": "RDMSR returns integer bits only, with no borrowed hardware state. BootClaim and the boot-stack claim are permanent and cannot be reset.",
+    "synchronization": "Entry clears IF before checking hardware BSP identity and irreversible phase claim; AP and repeat entry cannot initialize tables.",
+    "assembly": "RDMSR selects ECX=0x1b and declares EAX/EDX outputs; no stack/memory mutation, flags preserved. A missing feature is rejected before the instruction.",
+    "failure_containment": "Absent leaf/MSR/APIC or non-BSP role returns false; kernel_entry halts without shared UART access. This is admission, not SMP serialization.",
     "evidence": [
       "docs/F4_CALLER_REVIEW.md",
       "docs/F4_CLOSE_OUT.md",
       "kernel/src/arch.rs",
       "kernel/src/main.rs",
-      "kernel/src/stack.rs",
-      "tools/test_stack_guards.py"
+      "kernel/src/boot_cpu.rs",
+      "tools/test_bsp.py"
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 71,
-    "column": 3,
-    "kind": "unsafe_attribute",
-    "sha256": "c9887f3c4bc02e445686733c7ae1a086ccd29ba96ed9dca13fe838de6274073e"
+    "line": 54,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "c57f04c524aa97c335d70ed41c27b34975733c75d41d04a56aad638e630013f2"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:72:5 (unsafe_fn): main calls enter_boot_stack only after irreversible BSP plus boot-stack claim; BootInfo is immutable for boot lifetime, ELF BSS identity mapped, IF clear, entry callback never returns.",
+    "caller_obligations": "Site kernel/src/arch.rs:72:3 (unsafe_attribute): main calls enter_boot_stack only after irreversible BSP plus boot-stack claim; BootInfo is immutable for boot lifetime, ELF BSS identity mapped, IF clear, entry callback never returns.",
     "aliasing_lifetime": "Naked entry uses raw BSS payload geometry, excluding guards; no Rust stack slice/reference forms. The original firmware frame is abandoned permanently.",
     "synchronization": "Only the hardware-admitted BSP can consume this stack claim; no second entrant may clear or use the stack.",
     "assembly": "SysV64 arguments RDI/RSI are saved in R8/R9 across REP STOSQ; CLD establishes forward clearing. RDI reaches 16-byte aligned payload top, becomes RSP; CALL gives callee RSP mod16=8. RBP is cleared, callback never returns; UD2 catches an unexpected return. Naked ABI has no compiler epilogue/clobber assumptions.",
@@ -99,12 +78,12 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 72,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "a9b168eb90f1e63a974e8b752047845c7819dfe75162d0750d9b3880aea8df4a"
+    "column": 3,
+    "kind": "unsafe_attribute",
+    "sha256": "c9887f3c4bc02e445686733c7ae1a086ccd29ba96ed9dca13fe838de6274073e"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:76:17 (naked_asm_macro): main calls enter_boot_stack only after irreversible BSP plus boot-stack claim; BootInfo is immutable for boot lifetime, ELF BSS identity mapped, IF clear, entry callback never returns.",
+    "caller_obligations": "Site kernel/src/arch.rs:73:5 (unsafe_fn): main calls enter_boot_stack only after irreversible BSP plus boot-stack claim; BootInfo is immutable for boot lifetime, ELF BSS identity mapped, IF clear, entry callback never returns.",
     "aliasing_lifetime": "Naked entry uses raw BSS payload geometry, excluding guards; no Rust stack slice/reference forms. The original firmware frame is abandoned permanently.",
     "synchronization": "Only the hardware-admitted BSP can consume this stack claim; no second entrant may clear or use the stack.",
     "assembly": "SysV64 arguments RDI/RSI are saved in R8/R9 across REP STOSQ; CLD establishes forward clearing. RDI reaches 16-byte aligned payload top, becomes RSP; CALL gives callee RSP mod16=8. RBP is cleared, callback never returns; UD2 catches an unexpected return. Naked ABI has no compiler epilogue/clobber assumptions.",
@@ -119,13 +98,34 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 76,
+    "line": 73,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "a9b168eb90f1e63a974e8b752047845c7819dfe75162d0750d9b3880aea8df4a"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:77:17 (naked_asm_macro): main calls enter_boot_stack only after irreversible BSP plus boot-stack claim; BootInfo is immutable for boot lifetime, ELF BSS identity mapped, IF clear, entry callback never returns.",
+    "aliasing_lifetime": "Naked entry uses raw BSS payload geometry, excluding guards; no Rust stack slice/reference forms. The original firmware frame is abandoned permanently.",
+    "synchronization": "Only the hardware-admitted BSP can consume this stack claim; no second entrant may clear or use the stack.",
+    "assembly": "SysV64 arguments RDI/RSI are saved in R8/R9 across REP STOSQ; CLD establishes forward clearing. RDI reaches 16-byte aligned payload top, becomes RSP; CALL gives callee RSP mod16=8. RBP is cleared, callback never returns; UD2 catches an unexpected return. Naked ABI has no compiler epilogue/clobber assumptions.",
+    "failure_containment": "No fallible operation after stack transfer; invalid admission halts before transfer. Watermark clearing excludes both inaccessible guards.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/main.rs",
+      "kernel/src/stack.rs",
+      "tools/test_stack_guards.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 77,
     "column": 17,
     "kind": "naked_asm_macro",
     "sha256": "226c3c6ee67040cf28004a5c3eb462536c2380406f403ad6cb576d337c5a1f1e"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:171:36 (unsafe_fn): arch::init is sole init_idt caller under irreversible table-init claim; IF clear, linked handlers available for all vectors. CPU IDT publication occurs only after every entry is initialized.",
+    "caller_obligations": "Site kernel/src/arch.rs:172:36 (unsafe_fn): arch::init is sole init_idt caller under irreversible table-init claim; IF clear, linked handlers available for all vectors. CPU IDT publication occurs only after every entry is initialized.",
     "aliasing_lifetime": "IDT has one isolated 4096-byte payload page, separate claim metadata; raw writes precede LIDT, no Rust reference covers CPU-visible entries. Function-pointer types describe handlers, never safe callable Rust code.",
     "synchronization": "PermanentDma one-shot claim and BSP/table phase gate reject duplicate or IRQ-enabled setup; later kernel mapping seal makes payload read-only.",
     "assembly": "LIDT reads packed local limit/base via explicit input, readonly/nostack/preserves_flags. IDT handlers have their own assembly frame ABI; taking handler address does not call that ABI.",
@@ -141,33 +141,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 171,
+    "line": 172,
     "column": 36,
     "kind": "unsafe_fn",
     "sha256": "f7c799977ec4d7401e757c633bd5f171514cf6d89fe173859723db0849a8fe44"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:248:34 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
-    "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
-    "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
-    "assembly": "Not applicable: this construct executes no assembly.",
-    "failure_containment": "Claims never release, including partial initialization; duplicate claims halt in table adapters before clearing CPU-live memory. No raw mutable reference is exposed by the aliases.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/permanent_dma.rs",
-      "docs/evidence/f4-close/commands/system-tables.txt"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 248,
-    "column": 34,
-    "kind": "unsafe_block",
-    "sha256": "2fe6838fe14d02287771938bb917e6ce36e932a712410c454ea5050237d511c8"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:249:39 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:249:34 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -182,12 +162,32 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 249,
+    "column": 34,
+    "kind": "unsafe_block",
+    "sha256": "2fe6838fe14d02287771938bb917e6ce36e932a712410c454ea5050237d511c8"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:250:39 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
+    "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
+    "assembly": "Not applicable: this construct executes no assembly.",
+    "failure_containment": "Claims never release, including partial initialization; duplicate claims halt in table adapters before clearing CPU-live memory. No raw mutable reference is exposed by the aliases.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/permanent_dma.rs",
+      "docs/evidence/f4-close/commands/system-tables.txt"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 250,
     "column": 39,
     "kind": "unsafe_block",
     "sha256": "ba47d1b44a2817a7ec6116e95e3cb03305483fc33e716f4a2923e30e9dd41800"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:251:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:252:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -201,13 +201,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 251,
+    "line": 252,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "ccf737b2ac5925e9602c85324f1867a8687643e06984f3c766d9ba28ebf79837"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:254:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:255:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -221,13 +221,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 254,
+    "line": 255,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "c7189de73363f5aeb4a4f13613080b545bd9186e13ad0e5d232745c101b0d89e"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:256:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:257:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -241,13 +241,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 256,
+    "line": 257,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "0d1cac54c02019feaec5a6fa970adc5795e7d81fdc48c7d88683d8c76edc2602"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:258:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:259:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -261,13 +261,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 258,
+    "line": 259,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "e1e3a4e41ab52afb086a33b46ab3d136de701d815b8ee5298168f7b617a058c3"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:260:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:261:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -281,13 +281,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 260,
+    "line": 261,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "8c8493d5fdccae15d214ccc9455cb76ce91ce0e11ad34d6dd7898fb13517cf1f"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:262:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:263:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -301,13 +301,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 262,
+    "line": 263,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "4449d4fb4e43d069627068d66a2a0aaf5500685636844a42dfc83d77505996e7"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:264:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:265:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -321,13 +321,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 264,
+    "line": 265,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "9f999e982f59efe721953a4f163c062966182e8219a37f5a217bad09c853ca45"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:266:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
+    "caller_obligations": "Site kernel/src/arch.rs:267:5 (unsafe_block): Static initialization projects only the named permanent architecture field. Never form a reference to the surrounding BSP_ARCH or raw table/stack payload.",
     "aliasing_lifetime": "addr_of! computes the field location without an intermediate whole-record borrow. PermanentDma stores payload in UnsafeCell; shared wrapper references therefore coexist with CPU/assembly writes to payload. Wrapper flags and stack_guards_ready are separate atomic storage.",
     "synchronization": "Static lifetime; one-shot claims admit boot writes before CPU publication. The ready flag uses release/acquire and does not grant payload mutation.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -341,33 +341,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 266,
+    "line": 267,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "5a8ac8eb434f3472df9a9b2888a950e24956e6f9246ee487ac57352a13a36962"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:309:5 (unsafe_block): install_stack_guards is called during protected BSP bootstrap before IRQ enable and process roots. RSP must lie in boot usable region, all regions must be pairwise disjoint.",
-    "aliasing_lifetime": "Guard pages are permanent reserved BSS storage, disjoint from usable payload and other objects; never released to allocator. Reading RSP yields bits without borrowing the stack.",
-    "synchronization": "IF must already be clear; stack_guards_ready release publication follows successful guard installation for all fourteen pages.",
-    "assembly": "RSP MOV has a declared output only and nomem/nostack/preserves_flags. The guard mutation call performs its own paging/TLB protocol; this block does not claim a memory-free effect for it.",
-    "failure_containment": "Invalid IF/geometry returns InvalidAddress. Paging failure propagates before ready publication; boot caller treats setup failure as terminal and cannot admit processes.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/paging.rs",
-      "tools/test_stack_guards.py"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 309,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "12ab0913b47c4195e262cab91b24dcf2b7ee4351064228a48ef5eecd1e977e27"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:310:9 (asm_macro): install_stack_guards is called during protected BSP bootstrap before IRQ enable and process roots. RSP must lie in boot usable region, all regions must be pairwise disjoint.",
+    "caller_obligations": "Site kernel/src/arch.rs:310:5 (unsafe_block): install_stack_guards is called during protected BSP bootstrap before IRQ enable and process roots. RSP must lie in boot usable region, all regions must be pairwise disjoint.",
     "aliasing_lifetime": "Guard pages are permanent reserved BSS storage, disjoint from usable payload and other objects; never released to allocator. Reading RSP yields bits without borrowing the stack.",
     "synchronization": "IF must already be clear; stack_guards_ready release publication follows successful guard installation for all fourteen pages.",
     "assembly": "RSP MOV has a declared output only and nomem/nostack/preserves_flags. The guard mutation call performs its own paging/TLB protocol; this block does not claim a memory-free effect for it.",
@@ -382,12 +362,12 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 310,
-    "column": 9,
-    "kind": "asm_macro",
-    "sha256": "79d243ac7ebcb38525978f2ea1b4d1272a8e4ecdad6976b3708dca4f031423cc"
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "12ab0913b47c4195e262cab91b24dcf2b7ee4351064228a48ef5eecd1e977e27"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:327:13 (unsafe_block): install_stack_guards is called during protected BSP bootstrap before IRQ enable and process roots. RSP must lie in boot usable region, all regions must be pairwise disjoint.",
+    "caller_obligations": "Site kernel/src/arch.rs:311:9 (asm_macro): install_stack_guards is called during protected BSP bootstrap before IRQ enable and process roots. RSP must lie in boot usable region, all regions must be pairwise disjoint.",
     "aliasing_lifetime": "Guard pages are permanent reserved BSS storage, disjoint from usable payload and other objects; never released to allocator. Reading RSP yields bits without borrowing the stack.",
     "synchronization": "IF must already be clear; stack_guards_ready release publication follows successful guard installation for all fourteen pages.",
     "assembly": "RSP MOV has a declared output only and nomem/nostack/preserves_flags. The guard mutation call performs its own paging/TLB protocol; this block does not claim a memory-free effect for it.",
@@ -401,33 +381,33 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 327,
+    "line": 311,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "79d243ac7ebcb38525978f2ea1b4d1272a8e4ecdad6976b3708dca4f031423cc"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:328:13 (unsafe_block): install_stack_guards is called during protected BSP bootstrap before IRQ enable and process roots. RSP must lie in boot usable region, all regions must be pairwise disjoint.",
+    "aliasing_lifetime": "Guard pages are permanent reserved BSS storage, disjoint from usable payload and other objects; never released to allocator. Reading RSP yields bits without borrowing the stack.",
+    "synchronization": "IF must already be clear; stack_guards_ready release publication follows successful guard installation for all fourteen pages.",
+    "assembly": "RSP MOV has a declared output only and nomem/nostack/preserves_flags. The guard mutation call performs its own paging/TLB protocol; this block does not claim a memory-free effect for it.",
+    "failure_containment": "Invalid IF/geometry returns InvalidAddress. Paging failure propagates before ready publication; boot caller treats setup failure as terminal and cannot admit processes.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/paging.rs",
+      "tools/test_stack_guards.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 328,
     "column": 13,
     "kind": "unsafe_block",
     "sha256": "1089684f42eaea77aebd35408904f1d81b300be860689616e11c04f902e46d76"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:354:17 (unsafe_block): stack_usage waits for guards-ready and samples only stack_regions usable storage; callers use observations as watermark estimates, not proof that all stack bytes are initialized Rust values.",
-    "aliasing_lifetime": "MOV samples raw hardware bits, avoiding typed references over live frames/padding/moved values. Region/index geometry excludes guard pages and remains mapped permanently.",
-    "synchronization": "without_interrupts masks ordinary IRQs on the sole BSP for scan. Fatal/NMI entries terminate rather than return to mutate the sampled stack.",
-    "assembly": "MOV declares address input and independent value output, readonly memory effect, nostack and preserved flags. Compiler memory reads remain visible; samples do not construct Rust references.",
-    "failure_containment": "Bounded capacity/8 scan; touched_bytes checks bounds. Stack margin failure is reported independently of CPU guard-page containment.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/stack.rs",
-      "tools/test_stack_guards.py"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 354,
-    "column": 17,
-    "kind": "unsafe_block",
-    "sha256": "c352135672acd1ecd37967335154527f54db5d57dcfc2dd7994461bbcee26203"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:355:21 (asm_macro): stack_usage waits for guards-ready and samples only stack_regions usable storage; callers use observations as watermark estimates, not proof that all stack bytes are initialized Rust values.",
+    "caller_obligations": "Site kernel/src/arch.rs:355:17 (unsafe_block): stack_usage waits for guards-ready and samples only stack_regions usable storage; callers use observations as watermark estimates, not proof that all stack bytes are initialized Rust values.",
     "aliasing_lifetime": "MOV samples raw hardware bits, avoiding typed references over live frames/padding/moved values. Region/index geometry excludes guard pages and remains mapped permanently.",
     "synchronization": "without_interrupts masks ordinary IRQs on the sole BSP for scan. Fatal/NMI entries terminate rather than return to mutate the sampled stack.",
     "assembly": "MOV declares address input and independent value output, readonly memory effect, nostack and preserved flags. Compiler memory reads remain visible; samples do not construct Rust references.",
@@ -442,12 +422,32 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 355,
+    "column": 17,
+    "kind": "unsafe_block",
+    "sha256": "c352135672acd1ecd37967335154527f54db5d57dcfc2dd7994461bbcee26203"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:356:21 (asm_macro): stack_usage waits for guards-ready and samples only stack_regions usable storage; callers use observations as watermark estimates, not proof that all stack bytes are initialized Rust values.",
+    "aliasing_lifetime": "MOV samples raw hardware bits, avoiding typed references over live frames/padding/moved values. Region/index geometry excludes guard pages and remains mapped permanently.",
+    "synchronization": "without_interrupts masks ordinary IRQs on the sole BSP for scan. Fatal/NMI entries terminate rather than return to mutate the sampled stack.",
+    "assembly": "MOV declares address input and independent value output, readonly memory effect, nostack and preserved flags. Compiler memory reads remain visible; samples do not construct Rust references.",
+    "failure_containment": "Bounded capacity/8 scan; touched_bytes checks bounds. Stack margin failure is reported independently of CPU guard-page containment.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/stack.rs",
+      "tools/test_stack_guards.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 356,
     "column": 21,
     "kind": "asm_macro",
     "sha256": "94a5463b6b53fd80c4b85f68392322cab9b8a8d57b95fc8648deb00a62a4d7b4"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:413:5 (unsafe_block): arch::init is sole init_gdt caller with BSP/table phase claimed and IF clear before publishing GDT/TSS or invoking entry helpers. Firmware mapping covers statics.",
+    "caller_obligations": "Site kernel/src/arch.rs:414:5 (unsafe_block): arch::init is sole init_gdt caller with BSP/table phase claimed and IF clear before publishing GDT/TSS or invoking entry helpers. Firmware mapping covers statics.",
     "aliasing_lifetime": "Permanent one-shot raw GDT/TSS claims precede writes; six auxiliary stack claims precede watermark clearing. Packed TSS fields use unaligned raw writes. CPU may later update GDT accessed/busy bits and assembly owns IST slots, so no Rust references cover payloads after publication.",
     "synchronization": "Only BSP boot owner writes backing before LGDT/LTR. Boot stack is already live and excluded from clearing. Entry config publication precedes LIDT and all entry calls.",
     "assembly": "LGDT input points to live packed local descriptor; RAX early output prevents input overlap. Balanced push/push/RETFQ reloads CS, segment selectors and null LDT before LTR. Stack and memory effects are conservative; no nostack/nomem claim hides hardware descriptor writes.",
@@ -462,34 +462,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 413,
+    "line": 414,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "c241ff1178bdd674d39008fb3aace5876e6b8696fb54cc723d2ca66c109776cd"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:452:5 (unsafe_block): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
-    "aliasing_lifetime": "Only local control-register bits are read/updated; no Rust reference into CPU state.",
-    "synchronization": "Admitted BSP bootstrap, IF clear, no userspace. No AP or concurrent CR4 writer is admitted.",
-    "assembly": "MOV CR4 uses explicit register inputs/outputs, nostack/preserves_flags and a conservative memory clobber; unrelated bits survive read-modify-write. Readback must match feature-derived MCE state.",
-    "failure_containment": "Mismatch prints CPU_MACHINE_CHECK_FAILED then halts; machine-check handler is terminal, with no claim of recovery from corrupted machine state.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "docs/CPU_FEATURES.md",
-      "kernel/src/exception.rs",
-      "docs/evidence/f4-close/commands/system-irq-mce.txt"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 452,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "49cb9be84ab90cacb5ad84ef8d4dc3fd598a15182a196f8ac7b8e9b13ca4916f"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:453:9 (asm_macro): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
+    "caller_obligations": "Site kernel/src/arch.rs:453:5 (unsafe_block): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
     "aliasing_lifetime": "Only local control-register bits are read/updated; no Rust reference into CPU state.",
     "synchronization": "Admitted BSP bootstrap, IF clear, no userspace. No AP or concurrent CR4 writer is admitted.",
     "assembly": "MOV CR4 uses explicit register inputs/outputs, nostack/preserves_flags and a conservative memory clobber; unrelated bits survive read-modify-write. Readback must match feature-derived MCE state.",
@@ -505,12 +484,12 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 453,
-    "column": 9,
-    "kind": "asm_macro",
-    "sha256": "3bdb84a8ff0e2574891bd18be06a4072ea4582466ce4d169f5b0255546222f5d"
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "49cb9be84ab90cacb5ad84ef8d4dc3fd598a15182a196f8ac7b8e9b13ca4916f"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:459:9 (asm_macro): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
+    "caller_obligations": "Site kernel/src/arch.rs:454:9 (asm_macro): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
     "aliasing_lifetime": "Only local control-register bits are read/updated; no Rust reference into CPU state.",
     "synchronization": "Admitted BSP bootstrap, IF clear, no userspace. No AP or concurrent CR4 writer is admitted.",
     "assembly": "MOV CR4 uses explicit register inputs/outputs, nostack/preserves_flags and a conservative memory clobber; unrelated bits survive read-modify-write. Readback must match feature-derived MCE state.",
@@ -525,10 +504,10 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 459,
+    "line": 454,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "8b84017a394953d09f6063ee2005e5e1a3efc493fffa3233667c1782baa3eb6d"
+    "sha256": "3bdb84a8ff0e2574891bd18be06a4072ea4582466ce4d169f5b0255546222f5d"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:460:9 (asm_macro): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
@@ -549,32 +528,31 @@
     "line": 460,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "3bdb84a8ff0e2574891bd18be06a4072ea4582466ce4d169f5b0255546222f5d"
+    "sha256": "8b84017a394953d09f6063ee2005e5e1a3efc493fffa3233667c1782baa3eb6d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:480:5 (unsafe_block): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
-    "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
-    "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
-    "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
-    "failure_containment": "Each base/SYSENTER MSR and debug/LDTR value is read back. Any mismatch returns false and arch::init halts; unexpected #GP/#DB follows terminal kernel exception policy.",
+    "caller_obligations": "Site kernel/src/arch.rs:461:9 (asm_macro): arch::init reaches machine-check configuration only after GDT/IDT plus dedicated terminal entry stacks; CPUID MCE and MCA gate CR4.MCE.",
+    "aliasing_lifetime": "Only local control-register bits are read/updated; no Rust reference into CPU state.",
+    "synchronization": "Admitted BSP bootstrap, IF clear, no userspace. No AP or concurrent CR4 writer is admitted.",
+    "assembly": "MOV CR4 uses explicit register inputs/outputs, nostack/preserves_flags and a conservative memory clobber; unrelated bits survive read-modify-write. Readback must match feature-derived MCE state.",
+    "failure_containment": "Mismatch prints CPU_MACHINE_CHECK_FAILED then halts; machine-check handler is terminal, with no claim of recovery from corrupted machine state.",
     "evidence": [
       "docs/F4_CALLER_REVIEW.md",
       "docs/F4_CLOSE_OUT.md",
       "kernel/src/arch.rs",
-      "docs/CPU_STATE.md",
       "docs/CPU_FEATURES.md",
-      "tools/test_cpu_features.py",
-      "docs/evidence/f1.2/cpu-features.txt"
+      "kernel/src/exception.rs",
+      "docs/evidence/f4-close/commands/system-irq-mce.txt"
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 480,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "5061b33ac4882c24b40bab66b78f4e17e8bfadb5e26a9947f69a868a3f375592"
+    "line": 461,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "3bdb84a8ff0e2574891bd18be06a4072ea4582466ce4d169f5b0255546222f5d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:481:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "caller_obligations": "Site kernel/src/arch.rs:481:5 (unsafe_block): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
     "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
     "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
     "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
@@ -591,12 +569,34 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 481,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "5061b33ac4882c24b40bab66b78f4e17e8bfadb5e26a9947f69a868a3f375592"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:482:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
+    "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
+    "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
+    "failure_containment": "Each base/SYSENTER MSR and debug/LDTR value is read back. Any mismatch returns false and arch::init halts; unexpected #GP/#DB follows terminal kernel exception policy.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "docs/CPU_STATE.md",
+      "docs/CPU_FEATURES.md",
+      "tools/test_cpu_features.py",
+      "docs/evidence/f1.2/cpu-features.txt"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 482,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "2037186174b29f564bebf23f2b17179a861036f8b8c0e750beffc62e9fd7b9bf"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:488:13 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "caller_obligations": "Site kernel/src/arch.rs:489:13 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
     "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
     "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
     "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
@@ -612,13 +612,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 488,
+    "line": 489,
     "column": 13,
     "kind": "asm_macro",
     "sha256": "1e6ae7fef2971e585c23d18952c18ab52a1c3c20826d5ee2c2bf55e872ae8948"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:495:17 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "caller_obligations": "Site kernel/src/arch.rs:496:17 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
     "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
     "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
     "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
@@ -634,13 +634,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 495,
+    "line": 496,
     "column": 17,
     "kind": "asm_macro",
     "sha256": "3e7d76b8d94f078d0a68f28c4ae9185348853d9079c7eee56bef10cefe2189bf"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:498:17 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "caller_obligations": "Site kernel/src/arch.rs:499:17 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
     "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
     "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
     "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
@@ -656,13 +656,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 498,
+    "line": 499,
     "column": 17,
     "kind": "asm_macro",
     "sha256": "9ed3050923bf9c04ed1a2f56a3525847cf5f8dc9cdc50c599a54feaf35bee4e0"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:507:13 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "caller_obligations": "Site kernel/src/arch.rs:508:13 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
     "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
     "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
     "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
@@ -678,32 +678,10 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 507,
+    "line": 508,
     "column": 13,
     "kind": "asm_macro",
     "sha256": "db0bc015fba75a301f0494db8eba3ab2d7671b7f1bccdf160e830474dc9ec172"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:514:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
-    "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
-    "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
-    "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
-    "failure_containment": "Each base/SYSENTER MSR and debug/LDTR value is read back. Any mismatch returns false and arch::init halts; unexpected #GP/#DB follows terminal kernel exception policy.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "docs/CPU_STATE.md",
-      "docs/CPU_FEATURES.md",
-      "tools/test_cpu_features.py",
-      "docs/evidence/f1.2/cpu-features.txt"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 514,
-    "column": 9,
-    "kind": "asm_macro",
-    "sha256": "d247249a62e14b57e5e3e7bb65581e88cb5646f229d3d8fa218a85c9f32d06a6"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:515:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
@@ -725,7 +703,7 @@
     "line": 515,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "d3742de5556805be291ea06b38f7c676eaf290de8e1402cfc8d5820954184f6d"
+    "sha256": "d247249a62e14b57e5e3e7bb65581e88cb5646f229d3d8fa218a85c9f32d06a6"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:516:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
@@ -747,7 +725,7 @@
     "line": 516,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "d1a65b41d3ac2c3a39e7e02f761fb6476b145fa7c263ce2478a657c8c5e072ef"
+    "sha256": "d3742de5556805be291ea06b38f7c676eaf290de8e1402cfc8d5820954184f6d"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:517:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
@@ -769,7 +747,7 @@
     "line": 517,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "e61adba6277dba28ebf89b3519c1b82270d99ba111047f08ea74e8c550ef6feb"
+    "sha256": "d1a65b41d3ac2c3a39e7e02f761fb6476b145fa7c263ce2478a657c8c5e072ef"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:518:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
@@ -791,7 +769,7 @@
     "line": 518,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "6759cf4b1066dc5011ca525cb3aab802b4522f0a510a94afe7faa0c42d9dd1f1"
+    "sha256": "e61adba6277dba28ebf89b3519c1b82270d99ba111047f08ea74e8c550ef6feb"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:519:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
@@ -813,10 +791,10 @@
     "line": 519,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "333f0267c99fa34d88116cae13f974c64426c5dcf0720a0cdfa8c1fa88700d56"
+    "sha256": "6759cf4b1066dc5011ca525cb3aab802b4522f0a510a94afe7faa0c42d9dd1f1"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:521:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "caller_obligations": "Site kernel/src/arch.rs:520:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
     "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
     "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
     "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
@@ -832,35 +810,35 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 521,
+    "line": 520,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "22ed018588782b80e6ea6bd4b6593c5e01face27ef3894058f95ec9a5464d767"
+    "sha256": "333f0267c99fa34d88116cae13f974c64426c5dcf0720a0cdfa8c1fa88700d56"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:550:5 (unsafe_block): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
-    "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
-    "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
-    "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
-    "failure_containment": "Unsupported features return false before writes; configured-state mismatch halts boot before process admission. Unexpected pre-IDT processor fault cannot recover and is outside firmware compatibility qualification.",
+    "caller_obligations": "Site kernel/src/arch.rs:522:9 (asm_macro): arch::init resets inherited auxiliary state after flat GDT/null LDT, xstate policy and IDT installation. SEP CPUID gates SYSENTER MSRs; long mode establishes FS/GS MSRs and debug registers.",
+    "aliasing_lifetime": "All accesses are local scalar registers/MSRs; flat descriptors and zero MSR bases prevent user selectors retaining foreign base authority.",
+    "synchronization": "BSP initialization with IF clear and no user process; no concurrent selector/MSR/debug writers admitted. User MOV DR/MSR are privileged and FSGSBASE is disabled.",
+    "assembly": "MOV DR/SLDT register operands are explicit, nostack/preserves_flags. WRMSR inputs ECX/EAX/EDX; RDMSR declares EAX/EDX outputs. No hidden stack/GPR clobbers. These operations preserve flags, memory clobbers conservatively remain.",
+    "failure_containment": "Each base/SYSENTER MSR and debug/LDTR value is read back. Any mismatch returns false and arch::init halts; unexpected #GP/#DB follows terminal kernel exception policy.",
     "evidence": [
       "docs/F4_CALLER_REVIEW.md",
       "docs/F4_CLOSE_OUT.md",
       "kernel/src/arch.rs",
-      "kernel/src/xstate.rs",
       "docs/CPU_STATE.md",
+      "docs/CPU_FEATURES.md",
       "tools/test_cpu_features.py",
       "docs/evidence/f1.2/cpu-features.txt"
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 550,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "994490809f3f6f16db8c9ee35f95c55d5c1676ee3e2fad79a7f1960164cd4fee"
+    "line": 522,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "22ed018588782b80e6ea6bd4b6593c5e01face27ef3894058f95ec9a5464d767"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:551:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
+    "caller_obligations": "Site kernel/src/arch.rs:551:5 (unsafe_block): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
     "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
     "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
     "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
@@ -877,9 +855,9 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 551,
-    "column": 9,
-    "kind": "asm_macro",
-    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "994490809f3f6f16db8c9ee35f95c55d5c1676ee3e2fad79a7f1960164cd4fee"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:552:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
@@ -901,10 +879,10 @@
     "line": 552,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
+    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:556:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
+    "caller_obligations": "Site kernel/src/arch.rs:553:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
     "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
     "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
     "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
@@ -920,10 +898,10 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 556,
+    "line": 553,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "274820948b618857847245197b2ac1ddca2c91cc2dc9eca721263c84f27d65c7"
+    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:557:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
@@ -945,7 +923,7 @@
     "line": 557,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "43db2dba3a51076370ff210a983bd54490061a36be4e4d7ce2e03cf72d139066"
+    "sha256": "274820948b618857847245197b2ac1ddca2c91cc2dc9eca721263c84f27d65c7"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:558:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
@@ -967,10 +945,10 @@
     "line": 558,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "e8d0a04d4f2b97249e73d88fef4a3913ea26537b725b58a812efea52691334b2"
+    "sha256": "43db2dba3a51076370ff210a983bd54490061a36be4e4d7ce2e03cf72d139066"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:560:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
+    "caller_obligations": "Site kernel/src/arch.rs:559:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
     "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
     "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
     "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
@@ -986,10 +964,10 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 560,
+    "line": 559,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "48ed37189e8292f8f56d29678c58041ddad1a452da1133e5c855789546d87880"
+    "sha256": "e8d0a04d4f2b97249e73d88fef4a3913ea26537b725b58a812efea52691334b2"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:561:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
@@ -1011,7 +989,7 @@
     "line": 561,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
+    "sha256": "48ed37189e8292f8f56d29678c58041ddad1a452da1133e5c855789546d87880"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:562:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
@@ -1033,10 +1011,10 @@
     "line": 562,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
+    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:566:5 (unsafe_block): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
+    "caller_obligations": "Site kernel/src/arch.rs:563:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
     "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
     "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
     "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
@@ -1052,13 +1030,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 566,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "4af61a9693071559b0526f5fd923c9921046465528ababc1d442ea6076dc97c5"
+    "line": 563,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:567:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
+    "caller_obligations": "Site kernel/src/arch.rs:567:5 (unsafe_block): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
     "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
     "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
     "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
@@ -1075,34 +1053,34 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 567,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "4af61a9693071559b0526f5fd923c9921046465528ababc1d442ea6076dc97c5"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:568:9 (asm_macro): arch::init validates all x87/MMX/FXSR/SSE/SSE2 bits before changing CR0/CR4. No user state exists yet; EFER exists in long mode.",
+    "aliasing_lifetime": "Scalar control-register/MSR values only. Clearing lazy TS/EM, enabling OSFXSR/OSXMMEXCPT and disabling XSAVE/PKE/FSGSBASE/FFXSR defines the exact preserved state subset.",
+    "synchronization": "Single BSP bootstrap with IF clear, no competing control-register owner. Kernel Rust compile-time SIMD prohibition applies while user FP state is live.",
+    "assembly": "Explicit CR0/CR4 operands, ECX MSR selector and EAX/EDX RDMSR outputs/WRMSR inputs. nostack is correct; no nomem/preserves_flags overclaim is made. Readback independently verifies EFER/control bits.",
+    "failure_containment": "Unsupported features return false before writes; configured-state mismatch halts boot before process admission. Unexpected pre-IDT processor fault cannot recover and is outside firmware compatibility qualification.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/xstate.rs",
+      "docs/CPU_STATE.md",
+      "tools/test_cpu_features.py",
+      "docs/evidence/f1.2/cpu-features.txt"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 568,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "e8d0a04d4f2b97249e73d88fef4a3913ea26537b725b58a812efea52691334b2"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:606:5 (unsafe_block): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
-    "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
-    "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
-    "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
-    "failure_containment": "Missing NX or readback mismatch returns false; caller halts boot before exposing mapping guarantees. Kernel-origin #GP/#PF is terminal; no silent downgrade of mandatory protections.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/paging.rs",
-      "kernel/src/protection.rs",
-      "docs/CPU_FEATURES.md",
-      "tools/test_cpu_features.py"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 606,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "8b048c2cd086085393352a1defaf19a83c387011fcce50031c98321513f3ff65"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:607:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
+    "caller_obligations": "Site kernel/src/arch.rs:607:5 (unsafe_block): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
     "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
     "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
     "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
@@ -1119,12 +1097,12 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 607,
-    "column": 9,
-    "kind": "asm_macro",
-    "sha256": "e8d0a04d4f2b97249e73d88fef4a3913ea26537b725b58a812efea52691334b2"
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "8b048c2cd086085393352a1defaf19a83c387011fcce50031c98321513f3ff65"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:609:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
+    "caller_obligations": "Site kernel/src/arch.rs:608:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
     "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
     "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
     "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
@@ -1140,10 +1118,10 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 609,
+    "line": 608,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "48ed37189e8292f8f56d29678c58041ddad1a452da1133e5c855789546d87880"
+    "sha256": "e8d0a04d4f2b97249e73d88fef4a3913ea26537b725b58a812efea52691334b2"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:610:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
@@ -1165,7 +1143,7 @@
     "line": 610,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
+    "sha256": "48ed37189e8292f8f56d29678c58041ddad1a452da1133e5c855789546d87880"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:611:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
@@ -1187,10 +1165,10 @@
     "line": 611,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
+    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:614:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
+    "caller_obligations": "Site kernel/src/arch.rs:612:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
     "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
     "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
     "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
@@ -1206,10 +1184,10 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 614,
+    "line": 612,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "3f1b458596000cdd08ebd8bc8a14ce17dc6fbaee86deb0eb1a33a04397db67d8"
+    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:615:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
@@ -1231,7 +1209,7 @@
     "line": 615,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "274820948b618857847245197b2ac1ddca2c91cc2dc9eca721263c84f27d65c7"
+    "sha256": "3f1b458596000cdd08ebd8bc8a14ce17dc6fbaee86deb0eb1a33a04397db67d8"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:616:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
@@ -1253,7 +1231,7 @@
     "line": 616,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "43db2dba3a51076370ff210a983bd54490061a36be4e4d7ce2e03cf72d139066"
+    "sha256": "274820948b618857847245197b2ac1ddca2c91cc2dc9eca721263c84f27d65c7"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:617:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
@@ -1275,7 +1253,7 @@
     "line": 617,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
+    "sha256": "43db2dba3a51076370ff210a983bd54490061a36be4e4d7ce2e03cf72d139066"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:618:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
@@ -1297,10 +1275,10 @@
     "line": 618,
     "column": 9,
     "kind": "asm_macro",
-    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
+    "sha256": "7d79f2a303ecbc2fc50e124847c1e3c9a6b3ef4e25ef69f6183bcd42c488f55d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:622:5 (unsafe_block): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
+    "caller_obligations": "Site kernel/src/arch.rs:619:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
     "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
     "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
     "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
@@ -1316,13 +1294,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 622,
-    "column": 5,
-    "kind": "unsafe_block",
-    "sha256": "2c9963aa6f7c002116dc797e1ab8f423b7277ff6dc62f3f70909d8df6ca2617f"
+    "line": 619,
+    "column": 9,
+    "kind": "asm_macro",
+    "sha256": "251fe6e117fa263d27b0fdbc655e923806dd535a876cabd973814d72430347e2"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:623:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
+    "caller_obligations": "Site kernel/src/arch.rs:623:5 (unsafe_block): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
     "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
     "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
     "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
@@ -1339,12 +1317,34 @@
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
     "line": 623,
+    "column": 5,
+    "kind": "unsafe_block",
+    "sha256": "2c9963aa6f7c002116dc797e1ab8f423b7277ff6dc62f3f70909d8df6ca2617f"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:624:9 (asm_macro): paging calls init_page_protections after supervisor-only cloned root activation, with IF clear, before user admission. CPUID gates NX/SMEP/SMAP; NX is mandatory.",
+    "aliasing_lifetime": "Control-register and EFER scalars only; inherited user kernel aliases are removed before SMEP. No typed reference covers page tables here.",
+    "synchronization": "Bootstrap BSP owns protection state; publication requires CR0/CR4/EFER hardware readback. No concurrent CR or EFER writer exists.",
+    "assembly": "MSR uses explicit ECX/EAX/EDX; MOV CR operands explicit. AC clearing uses balanced PUSHFQ/AND/POPFQ and correctly omits nostack and preserves_flags for that block. Other blocks retain conservative memory effects.",
+    "failure_containment": "Missing NX or readback mismatch returns false; caller halts boot before exposing mapping guarantees. Kernel-origin #GP/#PF is terminal; no silent downgrade of mandatory protections.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/paging.rs",
+      "kernel/src/protection.rs",
+      "docs/CPU_FEATURES.md",
+      "tools/test_cpu_features.py"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 624,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "2a3914c6622f457aac8b44ae79f7e19012802deda872e184a403e7d8ca479175"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:646:5 (unsafe_block): Validation coordinator calls entry_retired only after trampoline return with IF clear; rejects IRQ-enabled observation.",
+    "caller_obligations": "Site kernel/src/arch.rs:647:5 (unsafe_block): Validation coordinator calls entry_retired only after trampoline return with IF clear; rejects IRQ-enabled observation.",
     "aliasing_lifetime": "read_volatile copies ReturnState and entry.active scalars without borrowing surrounding assembly-owned record. No consumed pointer is dereferenced.",
     "synchronization": "Single BSP quiescent coordinator, no active entry; emergency entries terminate. This observation grants no mutation authority.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -1356,13 +1356,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 646,
+    "line": 647,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "6fb45fb675800bdf025735e70991922bc9d567e9645b776ac4dfc8402bf3918d"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:663:1 (unsafe_fn): arch::init is sole init_idt caller under irreversible table-init claim; IF clear, linked handlers available for all vectors. CPU IDT publication occurs only after every entry is initialized.",
+    "caller_obligations": "Site kernel/src/arch.rs:664:1 (unsafe_fn): arch::init is sole init_idt caller under irreversible table-init claim; IF clear, linked handlers available for all vectors. CPU IDT publication occurs only after every entry is initialized.",
     "aliasing_lifetime": "IDT has one isolated 4096-byte payload page, separate claim metadata; raw writes precede LIDT, no Rust reference covers CPU-visible entries. Function-pointer types describe handlers, never safe callable Rust code.",
     "synchronization": "PermanentDma one-shot claim and BSP/table phase gate reject duplicate or IRQ-enabled setup; later kernel mapping seal makes payload read-only.",
     "assembly": "LIDT reads packed local limit/base via explicit input, readonly/nostack/preserves_flags. IDT handlers have their own assembly frame ABI; taking handler address does not call that ABI.",
@@ -1378,13 +1378,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 663,
+    "line": 664,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "bcb780ac4eae74402000c7b4fcfd3aa44b8eb80569017c58ab4c94625012725a"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:687:5 (asm_macro): arch::init is sole init_idt caller under irreversible table-init claim; IF clear, linked handlers available for all vectors. CPU IDT publication occurs only after every entry is initialized.",
+    "caller_obligations": "Site kernel/src/arch.rs:688:5 (asm_macro): arch::init is sole init_idt caller under irreversible table-init claim; IF clear, linked handlers available for all vectors. CPU IDT publication occurs only after every entry is initialized.",
     "aliasing_lifetime": "IDT has one isolated 4096-byte payload page, separate claim metadata; raw writes precede LIDT, no Rust reference covers CPU-visible entries. Function-pointer types describe handlers, never safe callable Rust code.",
     "synchronization": "PermanentDma one-shot claim and BSP/table phase gate reject duplicate or IRQ-enabled setup; later kernel mapping seal makes payload read-only.",
     "assembly": "LIDT reads packed local limit/base via explicit input, readonly/nostack/preserves_flags. IDT handlers have their own assembly frame ABI; taking handler address does not call that ABI.",
@@ -1400,13 +1400,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 687,
+    "line": 688,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "dab40861eed6ee23a6cbe7060f9a58be4a5df08c39c1fe69a00bec39ce3e7547"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:720:1 (unsafe_fn): arch::init is sole init_gdt caller with BSP/table phase claimed and IF clear before publishing GDT/TSS or invoking entry helpers. Firmware mapping covers statics.",
+    "caller_obligations": "Site kernel/src/arch.rs:721:1 (unsafe_fn): arch::init is sole init_gdt caller with BSP/table phase claimed and IF clear before publishing GDT/TSS or invoking entry helpers. Firmware mapping covers statics.",
     "aliasing_lifetime": "Permanent one-shot raw GDT/TSS claims precede writes; six auxiliary stack claims precede watermark clearing. Packed TSS fields use unaligned raw writes. CPU may later update GDT accessed/busy bits and assembly owns IST slots, so no Rust references cover payloads after publication.",
     "synchronization": "Only BSP boot owner writes backing before LGDT/LTR. Boot stack is already live and excluded from clearing. Entry config publication precedes LIDT and all entry calls.",
     "assembly": "LGDT input points to live packed local descriptor; RAX early output prevents input overlap. Balanced push/push/RETFQ reloads CS, segment selectors and null LDT before LTR. Stack and memory effects are conservative; no nostack/nomem claim hides hardware descriptor writes.",
@@ -1421,13 +1421,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 720,
+    "line": 721,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "7ae159d90d966bb96bb711f48eedbc103947fad322de6bd1b46bcadd2c3b9b14"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:797:5 (asm_macro): arch::init is sole init_gdt caller with BSP/table phase claimed and IF clear before publishing GDT/TSS or invoking entry helpers. Firmware mapping covers statics.",
+    "caller_obligations": "Site kernel/src/arch.rs:798:5 (asm_macro): arch::init is sole init_gdt caller with BSP/table phase claimed and IF clear before publishing GDT/TSS or invoking entry helpers. Firmware mapping covers statics.",
     "aliasing_lifetime": "Permanent one-shot raw GDT/TSS claims precede writes; six auxiliary stack claims precede watermark clearing. Packed TSS fields use unaligned raw writes. CPU may later update GDT accessed/busy bits and assembly owns IST slots, so no Rust references cover payloads after publication.",
     "synchronization": "Only BSP boot owner writes backing before LGDT/LTR. Boot stack is already live and excluded from clearing. Entry config publication precedes LIDT and all entry calls.",
     "assembly": "LGDT input points to live packed local descriptor; RAX early output prevents input overlap. Balanced push/push/RETFQ reloads CS, segment selectors and null LDT before LTR. Stack and memory effects are conservative; no nostack/nomem claim hides hardware descriptor writes.",
@@ -1442,13 +1442,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 797,
+    "line": 798,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "5a3f4ecd16b64945478ab0a346651c60922c47d1bf5550db2a91d62a9e6c0176"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:838:5 (unsafe_block): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
+    "caller_obligations": "Site kernel/src/arch.rs:841:5 (unsafe_block): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
     "aliasing_lifetime": "No storage borrowed or pointer published; IRQ masking does not authorize NMI/SMP access.",
     "synchronization": "STI restores local IF; CLI clears local IF. without_interrupts records prior IF and restores only after callback/rank/borrow retirement; nested masked sections cannot prematurely enable IRQs.",
     "assembly": "STI/CLI use nostack and conservative compiler memory clobbers; no preserves_flags claim is made because IF changes. STI interrupt shadow does not replace initialized entry state.",
@@ -1463,13 +1463,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 838,
+    "line": 841,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "241d346919348ea595c257f10e38f7f5cf418a8416d92143c4f1c5968f4e868f"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:838:14 (asm_macro): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
+    "caller_obligations": "Site kernel/src/arch.rs:841:14 (asm_macro): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
     "aliasing_lifetime": "No storage borrowed or pointer published; IRQ masking does not authorize NMI/SMP access.",
     "synchronization": "STI restores local IF; CLI clears local IF. without_interrupts records prior IF and restores only after callback/rank/borrow retirement; nested masked sections cannot prematurely enable IRQs.",
     "assembly": "STI/CLI use nostack and conservative compiler memory clobbers; no preserves_flags claim is made because IF changes. STI interrupt shadow does not replace initialized entry state.",
@@ -1484,13 +1484,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 838,
+    "line": 841,
     "column": 14,
     "kind": "asm_macro",
     "sha256": "f5fbe612ba647d0c8a577f881009bf7541ffb266f107d7e4e554801a6a122e6a"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:845:5 (unsafe_block): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
+    "caller_obligations": "Site kernel/src/arch.rs:849:5 (unsafe_block): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
     "aliasing_lifetime": "No storage borrowed or pointer published; IRQ masking does not authorize NMI/SMP access.",
     "synchronization": "STI restores local IF; CLI clears local IF. without_interrupts records prior IF and restores only after callback/rank/borrow retirement; nested masked sections cannot prematurely enable IRQs.",
     "assembly": "STI/CLI use nostack and conservative compiler memory clobbers; no preserves_flags claim is made because IF changes. STI interrupt shadow does not replace initialized entry state.",
@@ -1505,13 +1505,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 845,
+    "line": 849,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "cd52d7566b69583c91e3b31a9e0e6dd50fd9d4ed194ac5f0a61fb0ec4819529f"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:845:14 (asm_macro): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
+    "caller_obligations": "Site kernel/src/arch.rs:849:14 (asm_macro): CPL0 BSP runtime only. enable_interrupts callers must have fully installed interrupt tables/controllers, no live protected borrow, and a context where an IRQ is admissible; disable_interrupts masks only ordinary IRQs.",
     "aliasing_lifetime": "No storage borrowed or pointer published; IRQ masking does not authorize NMI/SMP access.",
     "synchronization": "STI restores local IF; CLI clears local IF. without_interrupts records prior IF and restores only after callback/rank/borrow retirement; nested masked sections cannot prematurely enable IRQs.",
     "assembly": "STI/CLI use nostack and conservative compiler memory clobbers; no preserves_flags claim is made because IF changes. STI interrupt shadow does not replace initialized entry state.",
@@ -1526,13 +1526,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 845,
+    "line": 849,
     "column": 14,
     "kind": "asm_macro",
     "sha256": "39a7f71fe66f5f1b2e56550f7d135b964f1bc120cff0cc5641967a22218f9b05"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1038:5 (unsafe_block): CPL0 runtime observation; caller must not treat IF observation as an exclusion grant until CLI actually executes.",
+    "caller_obligations": "Site kernel/src/arch.rs:1054:5 (unsafe_block): CPL0 runtime observation; caller must not treat IF observation as an exclusion grant until CLI actually executes.",
     "aliasing_lifetime": "Flags copied to integer output; no borrowed memory.",
     "synchronization": "Single BSP; without_interrupts samples IF then clears it before callback. An intervening IRQ completes before that callback and cannot leave a borrowed reference.",
     "assembly": "Balanced PUSHFQ/POP into declared output; stack effects are admitted (no nostack), flags preserved, memory clobber conservative.",
@@ -1546,13 +1546,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1038,
+    "line": 1054,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "eedf275d64f0c96c29cafcc5275a011caff6518d99400f50cb47e03b536deb71"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1039:9 (asm_macro): CPL0 runtime observation; caller must not treat IF observation as an exclusion grant until CLI actually executes.",
+    "caller_obligations": "Site kernel/src/arch.rs:1055:9 (asm_macro): CPL0 runtime observation; caller must not treat IF observation as an exclusion grant until CLI actually executes.",
     "aliasing_lifetime": "Flags copied to integer output; no borrowed memory.",
     "synchronization": "Single BSP; without_interrupts samples IF then clears it before callback. An intervening IRQ completes before that callback and cannot leave a borrowed reference.",
     "assembly": "Balanced PUSHFQ/POP into declared output; stack effects are admitted (no nostack), flags preserved, memory clobber conservative.",
@@ -1566,13 +1566,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1039,
+    "line": 1055,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "657038adc2b88b395efe9fb7849ec16ee2dbadd916d4b937bcc6b0640f527c74"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1052:5 (unsafe_block): Caller runs on admitted x86_64 CPU supporting the reference SSE2/LFENCE/TSC contract; value is diagnostic cycles, not elapsed wall-clock or a cross-CPU clock.",
+    "caller_obligations": "Site kernel/src/arch.rs:1068:5 (unsafe_block): Caller runs on admitted x86_64 CPU supporting the reference SSE2/LFENCE/TSC contract; value is diagnostic cycles, not elapsed wall-clock or a cross-CPU clock.",
     "aliasing_lifetime": "No memory or pointer access; EDX:EAX integers copied to u64.",
     "synchronization": "Single BSP avoids inter-CPU skew; latency observers require their documented IF/scope context before resetting samples.",
     "assembly": "LFENCE precedes RDTSC; EAX/EDX declared outputs, nomem/nostack/preserves_flags. This samples execution cycles; nomem deliberately provides no compiler memory barrier for unrelated RAM.",
@@ -1586,13 +1586,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1052,
+    "line": 1068,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "54a6069793e6b0e3b45da8a989027460f1d2261806c561a6bfbcaee539d55d68"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1053:9 (asm_macro): Caller runs on admitted x86_64 CPU supporting the reference SSE2/LFENCE/TSC contract; value is diagnostic cycles, not elapsed wall-clock or a cross-CPU clock.",
+    "caller_obligations": "Site kernel/src/arch.rs:1069:9 (asm_macro): Caller runs on admitted x86_64 CPU supporting the reference SSE2/LFENCE/TSC contract; value is diagnostic cycles, not elapsed wall-clock or a cross-CPU clock.",
     "aliasing_lifetime": "No memory or pointer access; EDX:EAX integers copied to u64.",
     "synchronization": "Single BSP avoids inter-CPU skew; latency observers require their documented IF/scope context before resetting samples.",
     "assembly": "LFENCE precedes RDTSC; EAX/EDX declared outputs, nomem/nostack/preserves_flags. This samples execution cycles; nomem deliberately provides no compiler memory barrier for unrelated RAM.",
@@ -1606,13 +1606,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1053,
+    "line": 1069,
     "column": 9,
     "kind": "asm_macro",
     "sha256": "71317829bd47894f2c8e8b040904eaec1b04a3e13f7b0a90b54f227e9a9ca924"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1066:9 (unsafe_block): halt_loop is CPL0 nonreturning stop/wait helper; callers choose IF policy before invoking it. Fatal paths disable IRQs, while idle-like enabled callers may wake and halt again.",
+    "caller_obligations": "Site kernel/src/arch.rs:1082:9 (unsafe_block): halt_loop is CPL0 nonreturning stop/wait helper; callers choose IF policy before invoking it. Fatal paths disable IRQs, while idle-like enabled callers may wake and halt again.",
     "aliasing_lifetime": "No object pointers or borrowed mutable state manipulated by HLT.",
     "synchronization": "HLT does not itself clear IF; ordinary IRQ/NMI behavior remains that established by caller and entry policy.",
     "assembly": "HLT has nomem/nostack/preserves_flags; infinite Rust loop handles wakeup without a fallthrough return.",
@@ -1626,13 +1626,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1066,
+    "line": 1082,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "70125fe19f2970887d973a8b0ee3caf39c7882149e8a999aebfcd62b24969b38"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1066:18 (asm_macro): halt_loop is CPL0 nonreturning stop/wait helper; callers choose IF policy before invoking it. Fatal paths disable IRQs, while idle-like enabled callers may wake and halt again.",
+    "caller_obligations": "Site kernel/src/arch.rs:1082:18 (asm_macro): halt_loop is CPL0 nonreturning stop/wait helper; callers choose IF policy before invoking it. Fatal paths disable IRQs, while idle-like enabled callers may wake and halt again.",
     "aliasing_lifetime": "No object pointers or borrowed mutable state manipulated by HLT.",
     "synchronization": "HLT does not itself clear IF; ordinary IRQ/NMI behavior remains that established by caller and entry policy.",
     "assembly": "HLT has nomem/nostack/preserves_flags; infinite Rust loop handles wakeup without a fallthrough return.",
@@ -1646,13 +1646,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1066,
+    "line": 1082,
     "column": 18,
     "kind": "asm_macro",
     "sha256": "684884ea282c2c083b822364139a469a6c2b595ba1c8f8f78a06eca64aae255e"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1073:5 (unsafe_block): Legacy recovery-only CPL0 caller owns platform shutdown/reboot request; ports 0x64/0x604/0xb004 refer to reference legacy controllers, not arbitrary discovered hardware.",
+    "caller_obligations": "Site kernel/src/arch.rs:1089:5 (unsafe_block): Legacy recovery-only CPL0 caller owns platform shutdown/reboot request; ports 0x64/0x604/0xb004 refer to reference legacy controllers, not arbitrary discovered hardware.",
     "aliasing_lifetime": "No RAM pointers; fixed scalar port values. Command effects are hardware state transitions, not resource release acknowledgement.",
     "synchronization": "One BSP owns power request; ordinary operational cleanup belongs to runtime power coordinator before use. These retained legacy helpers do not implement general device quiescence.",
     "assembly": "Calls fixed-width IN/OUT wrappers with explicit DX/AL or AX operands; no stack effects. reboot loops after controller input-empty check; shutdown falls into nonreturning halt if neither port powers off.",
@@ -1666,13 +1666,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1073,
+    "line": 1089,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "7d67faa54cf2ac0b65a8d1f477c46e1d3d8dd860b42f2202a3728722303d3663"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1085:5 (unsafe_block): Legacy recovery-only CPL0 caller owns platform shutdown/reboot request; ports 0x64/0x604/0xb004 refer to reference legacy controllers, not arbitrary discovered hardware.",
+    "caller_obligations": "Site kernel/src/arch.rs:1101:5 (unsafe_block): Legacy recovery-only CPL0 caller owns platform shutdown/reboot request; ports 0x64/0x604/0xb004 refer to reference legacy controllers, not arbitrary discovered hardware.",
     "aliasing_lifetime": "No RAM pointers; fixed scalar port values. Command effects are hardware state transitions, not resource release acknowledgement.",
     "synchronization": "One BSP owns power request; ordinary operational cleanup belongs to runtime power coordinator before use. These retained legacy helpers do not implement general device quiescence.",
     "assembly": "Calls fixed-width IN/OUT wrappers with explicit DX/AL or AX operands; no stack effects. reboot loops after controller input-empty check; shutdown falls into nonreturning halt if neither port powers off.",
@@ -1686,13 +1686,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1085,
+    "line": 1101,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "09401b53fe87d15f9d722532fccdba00d1f1d092e8f89cae209bb78d5f8d9b10"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1092:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "caller_obligations": "Site kernel/src/arch.rs:1108:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
     "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
     "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
     "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
@@ -1707,118 +1707,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1092,
+    "line": 1108,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "1f3d45accceab405fc50ea89e5d84e0f7d97e652a01332bebf6f8ff2f6978b20"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1094:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
-    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
-    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
-    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
-    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/interrupts.rs",
-      "kernel/src/network_device.rs",
-      "kernel/src/storage.rs"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 1094,
-    "column": 5,
-    "kind": "asm_macro",
-    "sha256": "abcfdf541eac61114a4342dbcc29db79b94fe4d86e7f6aa7057a0ad6e8cc9c6b"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:1098:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
-    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
-    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
-    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
-    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/interrupts.rs",
-      "kernel/src/network_device.rs",
-      "kernel/src/storage.rs"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 1098,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "03177d3d28ce0acbf43d8d9cc966f3c6627421a5b45199c5b0cc96d51a7c40dd"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:1100:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
-    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
-    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
-    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
-    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/interrupts.rs",
-      "kernel/src/network_device.rs",
-      "kernel/src/storage.rs"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 1100,
-    "column": 5,
-    "kind": "asm_macro",
-    "sha256": "f9f0f90f96d1a56dc299e81c8673ce22665177b7f003d3abc1787c2344594cdc"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:1104:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
-    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
-    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
-    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
-    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/interrupts.rs",
-      "kernel/src/network_device.rs",
-      "kernel/src/storage.rs"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 1104,
-    "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "0f75e8fe7c0142abdfa59845858a7ff333e079041946778d8029646b4b61b99e"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:1106:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
-    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
-    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
-    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
-    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/interrupts.rs",
-      "kernel/src/network_device.rs",
-      "kernel/src/storage.rs"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 1106,
-    "column": 5,
-    "kind": "asm_macro",
-    "sha256": "21474644a66acb5a79400c46a184a4b391a6dc12f09995e75459654d4e547cd3"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:1110:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "caller_obligations": "Site kernel/src/arch.rs:1110:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
     "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
     "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
     "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
@@ -1835,29 +1730,8 @@
     "path": "kernel/src/arch.rs",
     "line": 1110,
     "column": 5,
-    "kind": "unsafe_fn",
-    "sha256": "f2a21db44e47d628c640f89aeaeaf7e173733bd2c1d3ed6b4faaf3144e475763"
-  },
-  {
-    "caller_obligations": "Site kernel/src/arch.rs:1111:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
-    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
-    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
-    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
-    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
-    "evidence": [
-      "docs/F4_CALLER_REVIEW.md",
-      "docs/F4_CLOSE_OUT.md",
-      "kernel/src/arch.rs",
-      "kernel/src/interrupts.rs",
-      "kernel/src/network_device.rs",
-      "kernel/src/storage.rs"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/arch.rs",
-    "line": 1111,
-    "column": 5,
     "kind": "asm_macro",
-    "sha256": "66ae64c21bb0adab3c6b3a3977730d907cabfc8c94ad879e757d870f6db70721"
+    "sha256": "abcfdf541eac61114a4342dbcc29db79b94fe4d86e7f6aa7057a0ad6e8cc9c6b"
   },
   {
     "caller_obligations": "Site kernel/src/arch.rs:1114:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
@@ -1878,10 +1752,10 @@
     "line": 1114,
     "column": 5,
     "kind": "unsafe_fn",
-    "sha256": "238d8eaa3090d319dbb3facb6e3a78ab8203e3d16027790f8dbda29cf4da3a41"
+    "sha256": "03177d3d28ce0acbf43d8d9cc966f3c6627421a5b45199c5b0cc96d51a7c40dd"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1115:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "caller_obligations": "Site kernel/src/arch.rs:1116:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
     "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
     "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
     "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
@@ -1896,13 +1770,139 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1115,
+    "line": 1116,
+    "column": 5,
+    "kind": "asm_macro",
+    "sha256": "f9f0f90f96d1a56dc299e81c8673ce22665177b7f003d3abc1787c2344594cdc"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:1120:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
+    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
+    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
+    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupts.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 1120,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "0f75e8fe7c0142abdfa59845858a7ff333e079041946778d8029646b4b61b99e"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:1122:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
+    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
+    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
+    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupts.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 1122,
+    "column": 5,
+    "kind": "asm_macro",
+    "sha256": "21474644a66acb5a79400c46a184a4b391a6dc12f09995e75459654d4e547cd3"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:1126:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
+    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
+    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
+    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupts.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 1126,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "f2a21db44e47d628c640f89aeaeaf7e173733bd2c1d3ed6b4faaf3144e475763"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:1127:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
+    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
+    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
+    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupts.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 1127,
+    "column": 5,
+    "kind": "asm_macro",
+    "sha256": "66ae64c21bb0adab3c6b3a3977730d907cabfc8c94ad879e757d870f6db70721"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:1130:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
+    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
+    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
+    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupts.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 1130,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "238d8eaa3090d319dbb3facb6e3a78ab8203e3d16027790f8dbda29cf4da3a41"
+  },
+  {
+    "caller_obligations": "Site kernel/src/arch.rs:1131:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
+    "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
+    "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
+    "failure_containment": "Privileged or unavailable-device faults follow terminal kernel policy; readiness/timeout and quarantine are implemented in each device owner, not inferred from a successful OUT instruction.",
+    "evidence": [
+      "docs/F4_CALLER_REVIEW.md",
+      "docs/F4_CLOSE_OUT.md",
+      "kernel/src/arch.rs",
+      "kernel/src/interrupts.rs",
+      "kernel/src/network_device.rs",
+      "kernel/src/storage.rs"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/arch.rs",
+    "line": 1131,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "cac7e18656cb8807d4b6d9f324f2082af116bd2a8b5158fa21f66f6d238ad1f2"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1118:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "caller_obligations": "Site kernel/src/arch.rs:1134:5 (unsafe_fn): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
     "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
     "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
     "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
@@ -1917,13 +1917,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1118,
+    "line": 1134,
     "column": 5,
     "kind": "unsafe_fn",
     "sha256": "c9d22a1ab914509806f3353a31e10303d24be6d2df3356b8a8a84a805aa395f8"
   },
   {
-    "caller_obligations": "Site kernel/src/arch.rs:1119:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
+    "caller_obligations": "Site kernel/src/arch.rs:1135:5 (asm_macro): Unsafe port I/O caller must hold the selected device/controller ownership, use correct width and sequencing, and accept port reads/writes side effects. Port number validity and controller readiness are caller obligations; these are private kernel architecture primitives.",
     "aliasing_lifetime": "Only register-sized values cross this boundary; no Rust pointers or RAM borrows. Device DMA lifetime and descriptor fences remain separate caller obligations.",
     "synchronization": "Caller supplies BSP/IRQ masking or scoped device ownership where port sequences require serialization. The primitive is not a lock or DMA publication fence.",
     "assembly": "IN writes explicit AL/AX/EAX output, OUT consumes AL/AX/EAX input; DX is explicit input. nomem describes RAM effects of the instruction itself, nostack and preserves_flags are accurate. asm is volatile by default; callers must fence shared DMA RAM independently.",
@@ -1938,7 +1938,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/arch.rs",
-    "line": 1119,
+    "line": 1135,
     "column": 5,
     "kind": "asm_macro",
     "sha256": "1227728381e5a7366532fb62e177f2c7c037a9f1a8205b9ab88fb35254dda626"
@@ -2251,28 +2251,6 @@
     "sha256": "1ef5697792047979bbad2431bcf19deece6c6d98317972eefab0056e6a827162"
   },
   {
-    "caller_obligations": "Site kernel/src/interrupt_entry.S:1:1 (assembly_file): IDT gates alone invoke these stub addresses; never call them as normal Rust functions. arch::init installs all 256 normalized vectors and admitted stacks before enable. Error-code vectors are CPU exceptions, not software INT calls.",
-    "aliasing_lifetime": "Hardware and assembly own bounded frames on permanent IST/privilege stacks. Complete GPR save precedes scratch use; frame pointers passed to Rust are aligned and valid only until callback returns. UserProcess backing is disjoint from entry stack.",
-    "synchronization": "Interrupt gates clear IF. Entry guard excludes nested Rust and redirects nested/emergency entries to terminal handling; only user-origin entries save/restore published process XSTATE.",
-    "assembly": "genos_push/pop_regs preserve all fifteen GPRs. DF and live AC clear before Rust; CS offsets come from Rust layouts. Aligned call saves original RSP in a reserved 16-byte slot; SysV64 call alignment and disabled red zone hold. Exception vector/error words are normalized and removed before IRETQ; preemption returns through trampoline only after entry release. Save/restore helpers clobber only already-saved RAX; claim/release scratch GPRs are likewise saved.",
-    "failure_containment": "User-origin local faults terminate exact current process; unexpected kernel vectors halt. No bare catch-all IRET; unowned PIC IRQs are masked/acknowledged. Terminal nested paths do not borrow Rust state.",
-    "evidence": [
-      "kernel/src/interrupt_entry.S",
-      "kernel/src/interrupts.rs",
-      "kernel/src/userspace_entry.rs",
-      "kernel/src/exception.rs",
-      "docs/CPU_STATE.md",
-      "tools/test_exception_entry.py",
-      "docs/evidence/f1.2/exception-harness.txt"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/interrupt_entry.S",
-    "line": 1,
-    "column": 1,
-    "kind": "assembly_file",
-    "sha256": "56141d678c84132716da844b9ddaff0898d73f9b2f705150993f4243087c03e9"
-  },
-  {
     "caller_obligations": "Site kernel/src/interrupts.rs:35:1 (global_asm_macro): IDT gates alone invoke these stub addresses; never call them as normal Rust functions. arch::init installs all 256 normalized vectors and admitted stacks before enable. Error-code vectors are CPU exceptions, not software INT calls.",
     "aliasing_lifetime": "Hardware and assembly own bounded frames on permanent IST/privilege stacks. Complete GPR save precedes scratch use; frame pointers passed to Rust are aligned and valid only until callback returns. UserProcess backing is disjoint from entry stack.",
     "synchronization": "Interrupt gates clear IF. Entry guard excludes nested Rust and redirects nested/emergency entries to terminal handling; only user-origin entries save/restore published process XSTATE.",
@@ -2410,7 +2388,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 170,
+    "line": 171,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "54a545ca0f2b10f4671e0b3c1d1002826020a96db8acdf66348a57af88b221f7"
@@ -2429,7 +2407,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 180,
+    "line": 181,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "3a15a9f754b5f7bde6574098796c6d109ac9a37b97b8ff66dc645cc594345a06"
@@ -2448,7 +2426,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 189,
+    "line": 190,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "0f6aaa62f018d96ec4a1a5a678a33da1dba412fa3a386c02a79cce83beec457d"
@@ -2467,7 +2445,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 200,
+    "line": 201,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "6a213c8b42b5a5d87c393406915876b99cc9917887fd351bd0f23bbe6f1d6114"
@@ -2486,7 +2464,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 247,
+    "line": 252,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "2907d9079310585f2b0b62fbd50a941fa74181928d0649d5472d3d95704d014c"
@@ -2506,7 +2484,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 275,
+    "line": 280,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "ee6848bde2a8f9c12b59f20de07f63c4933082c6afec049bff584a3ca744b3fd"
@@ -2526,7 +2504,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 296,
+    "line": 301,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "c80c1904c05009c03fcd249741a9a1c9570b83b51dacb5fa6a9c7074ae39bf44"
@@ -2545,7 +2523,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 303,
+    "line": 308,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "38613f99f1b68d8b1f1df39ed1ec413bb2c4546364ae3aa1b1bb9089add3e43e"
@@ -2565,7 +2543,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/interrupts.rs",
-    "line": 310,
+    "line": 315,
     "column": 1,
     "kind": "unsafe_fn",
     "sha256": "71d74f73b84de2f5e92fe15070dd4bda907b1adb2c4d94c173dde437adf3f5b2"
@@ -2809,7 +2787,7 @@
     "sha256": "7a973ca42638241eeee86417fc2a76803d222817cd5ca060bbe0f1e16521eae3"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:161:5 (unsafe_impl): TableMemory implementer guarantees allocated zeroed table IDs are independent and live, reads/writes honor IDs and slot bounds, release accepts only its owned allocation. Unsafe read/write callers supply those valid IDs; physical adapter checks ownership on release.",
+    "caller_obligations": "Site kernel/src/page_table.rs:307:5 (unsafe_impl): TableMemory implementer guarantees allocated zeroed table IDs are independent and live, reads/writes honor IDs and slot bounds, release accepts only its owned allocation. Unsafe read/write callers supply those valid IDs; physical adapter checks ownership on release.",
     "aliasing_lifetime": "Clone owns new table pages only; leaf frames and original tables remain borrowed. PhysicalTables raw entries avoid aliasing references over MMU storage; test Memory owns independent BTreeMap values.",
     "synchronization": "Caller excludes software topology mutations and controls root retirement; trait is not an SMP lock. Physical adapter uses BSP memory owner/grant policy; host implementation is single-thread local.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2821,13 +2799,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 161,
+    "line": 307,
     "column": 5,
     "kind": "unsafe_impl",
     "sha256": "7384e33c381f47a7fa277194fb6570c4dcb34aef02aa1e1751a221c40222159c"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:172:9 (unsafe_fn): Host fixture read: Host Memory map lookup indexes a live table and slot; indexing panics on invalid ID or bound instead of performing a host raw dereference.",
+    "caller_obligations": "Site kernel/src/page_table.rs:318:9 (unsafe_fn): Host fixture read: Host Memory map lookup indexes a live table and slot; indexing panics on invalid ID or bound instead of performing a host raw dereference.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2840,13 +2818,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 172,
+    "line": 318,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "30c022dc90253fd774300a5a897d3543c0bf54e853f03ae365e424ebf26b5ef8"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:175:9 (unsafe_fn): Host fixture write: Host Memory map owns the destination; checked get_mut/index writes one copied entry without retaining a mutable borrow.",
+    "caller_obligations": "Site kernel/src/page_table.rs:321:9 (unsafe_fn): Host fixture write: Host Memory map owns the destination; checked get_mut/index writes one copied entry without retaining a mutable borrow.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2859,13 +2837,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 175,
+    "line": 321,
     "column": 9,
     "kind": "unsafe_fn",
     "sha256": "74ee82b4f66cb82a8931b4e0b89c59203d454fd610f607c4922137272fd1a22f"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:195:9 (unsafe_block): Host fixture volatile_entries_preserve_neighbors_and_observe_updates: Local512-u64 array is aligned/live; sequential raw volatile accesses simulate hardware A/D updates without a host data race. Every neighbor/update/cleared value is checked.",
+    "caller_obligations": "Site kernel/src/page_table.rs:428:9 (unsafe_block): Host fixture volatile_entries_preserve_neighbors_and_observe_updates: Local512-u64 array is aligned/live; sequential raw volatile accesses simulate hardware A/D updates without a host data race. Every neighbor/update/cleared value is checked.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2878,13 +2856,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 195,
+    "line": 428,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "27d26dfa843b3b912bac902f56573c7f7412e0f420a8d1e3239ac8962a3f34de"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:216:9 (unsafe_block): Host fixture inactive_entries_copy_values_without_retaining_table_borrows: Local512-u64 array has no hardware walkers or other writers. Reads return copies; raw zeroing follows each read before final owner array assertion.",
+    "caller_obligations": "Site kernel/src/page_table.rs:449:9 (unsafe_block): Host fixture inactive_entries_copy_values_without_retaining_table_borrows: Local512-u64 array has no hardware walkers or other writers. Reads return copies; raw zeroing follows each read before final owner array assertion.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2897,13 +2875,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 216,
+    "line": 449,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "df6b6e2f8bd85de205ba763518bc96c7f433b3f7fb10e580f6d42c386951950b"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:234:45 (unsafe_block): Host fixture invalid_entry_indices_fail_before_pointer_access: Pointers intentionally null with slots512 and usize::MAX. Each helper must assert bounds before pointer arithmetic/access; catch_unwind checks rejection without dereference.",
+    "caller_obligations": "Site kernel/src/page_table.rs:467:45 (unsafe_block): Host fixture invalid_entry_indices_fail_before_pointer_access: Pointers intentionally null with slots512 and usize::MAX. Each helper must assert bounds before pointer arithmetic/access; catch_unwind checks rejection without dereference.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2916,13 +2894,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 234,
+    "line": 467,
     "column": 45,
     "kind": "unsafe_block",
     "sha256": "45182875c2b756918557ebf5a05e7ce6d1a192f8ef17f588d76f34adb4e888d9"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:237:49 (unsafe_block): Host fixture invalid_entry_indices_fail_before_pointer_access: Pointers intentionally null with slots512 and usize::MAX. Each helper must assert bounds before pointer arithmetic/access; catch_unwind checks rejection without dereference.",
+    "caller_obligations": "Site kernel/src/page_table.rs:470:49 (unsafe_block): Host fixture invalid_entry_indices_fail_before_pointer_access: Pointers intentionally null with slots512 and usize::MAX. Each helper must assert bounds before pointer arithmetic/access; catch_unwind checks rejection without dereference.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2935,13 +2913,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 237,
+    "line": 470,
     "column": 49,
     "kind": "unsafe_block",
     "sha256": "c1ebea52984813180acd72f988cf7ca4e3b6a749c94d76dddd1e3b582af05579"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:241:49 (unsafe_block): Host fixture invalid_entry_indices_fail_before_pointer_access: Pointers intentionally null with slots512 and usize::MAX. Each helper must assert bounds before pointer arithmetic/access; catch_unwind checks rejection without dereference.",
+    "caller_obligations": "Site kernel/src/page_table.rs:474:49 (unsafe_block): Host fixture invalid_entry_indices_fail_before_pointer_access: Pointers intentionally null with slots512 and usize::MAX. Each helper must assert bounds before pointer arithmetic/access; catch_unwind checks rejection without dereference.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2954,13 +2932,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 241,
+    "line": 474,
     "column": 49,
     "kind": "unsafe_block",
     "sha256": "168261b1117a4fa3b4880b40d2836a835c5ed8484dd86ce9debc89d8ba5b190e"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:278:9 (unsafe_block): Host fixture firmware_aliases_and_user_window_are_rejected_before_cloning: All present fixture IDs own initialized map tables. Deliberate physical alias, reserved user window and level4 huge-bit changes exercise admission without allocation; original memory snapshot checked.",
+    "caller_obligations": "Site kernel/src/page_table.rs:511:9 (unsafe_block): Host fixture firmware_aliases_and_user_window_are_rejected_before_cloning: All present fixture IDs own initialized map tables. Deliberate physical alias, reserved user window and level4 huge-bit changes exercise admission without allocation; original memory snapshot checked.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2973,13 +2951,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 278,
+    "line": 511,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "bda1d22e9cc1025d1571c729ee38c73564dbe82b22d7aa565c7871aca875f41c"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:299:21 (unsafe_block): Host fixture every_allocation_failure_restores_the_exact_source_and_frame_set: Fixture owns readable four-level source. Budgets0..6 exhaust each required table allocation; cleanup must restore exact BTreeMap source and empty new-owned set.",
+    "caller_obligations": "Site kernel/src/page_table.rs:532:21 (unsafe_block): Host fixture every_allocation_failure_restores_the_exact_source_and_frame_set: Fixture owns readable four-level source. Budgets0..6 exhaust each required table allocation; cleanup must restore exact BTreeMap source and empty new-owned set.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -2992,13 +2970,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 299,
+    "line": 532,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "477b1c498d2219104e7f3e5c25513372abd7e5df141be64dfae001e0fe8664e7"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:312:21 (unsafe_block): Host fixture invalid_clone_depth_does_not_read_or_allocate: Depth0/5/255 intentionally paired with absent u64::MAX source. Contract rejects depth before source pointer or backend allocation; budget/map/owned sets checked unchanged.",
+    "caller_obligations": "Site kernel/src/page_table.rs:545:21 (unsafe_block): Host fixture invalid_clone_depth_does_not_read_or_allocate: Depth0/5/255 intentionally paired with absent u64::MAX source. Contract rejects depth before source pointer or backend allocation; budget/map/owned sets checked unchanged.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -3011,13 +2989,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 312,
+    "line": 545,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "e5f57cd02ae0ec90226256229d20c564c0ba428d13daedb33b6769a2e8c47cfe"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:328:18 (unsafe_block): Host fixture cyclic_identity_tree_rejects_without_mutation_or_allocation: Self-edge points to readable initialized map table at every level; bounded depth reaches a nonidentity leaf and rejects. Original map/budget/empty allocation ownership checked.",
+    "caller_obligations": "Site kernel/src/page_table.rs:561:18 (unsafe_block): Host fixture cyclic_identity_tree_rejects_without_mutation_or_allocation: Self-edge points to readable initialized map table at every level; bounded depth reaches a nonidentity leaf and rejects. Original map/budget/empty allocation ownership checked.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -3030,13 +3008,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 328,
+    "line": 561,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "f0986fb2981e2f44b464157887b64163a660311a01c608d9d9dd791e0b6d0107"
   },
   {
-    "caller_obligations": "Site kernel/src/page_table.rs:340:9 (unsafe_block): Host fixture success_removes_user_bits_without_owning_or_freeing_leaf_frames: Budget7 permits complete clone; all private table entries lose USER. release_clone depth4 reclaims only cloned tables and preserves borrowed1GiB leaf/source tables byte-for-byte.",
+    "caller_obligations": "Site kernel/src/page_table.rs:573:9 (unsafe_block): Host fixture success_removes_user_bits_without_owning_or_freeing_leaf_frames: Budget7 permits complete clone; all private table entries lose USER. release_clone depth4 reclaims only cloned tables and preserves borrowed1GiB leaf/source tables byte-for-byte.",
     "aliasing_lifetime": "Test-local array/map owns all storage until raw access/call scopes finish; no hardware accesses occur. Unsafe calls use live bounded IDs except deliberate pre-access rejection tests; source/clone ownership sets are separate.",
     "synchronization": "Single test thread owns fixture. Other tests use independent allocations; sequential A/D writes are a model, not concurrent Rust memory access.",
     "assembly": "Not applicable: this construct executes no assembly.",
@@ -3049,7 +3027,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/page_table.rs",
-    "line": 340,
+    "line": 573,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "6e4284411b88a2d37db9dbf878021e63e7e58d58cae19d8a00bfa28137edd2e4"
@@ -3072,25 +3050,6 @@
     "column": 1,
     "kind": "assembly_file",
     "sha256": "3f1ea4ab798a4d144810615c3fb8499a0418779ec042ad9485f6a4cbae4aa819"
-  },
-  {
-    "caller_obligations": "Site kernel/src/spawn_runtime_probe.S:1:1 (assembly_file): spawn_runtime_probe::run stores exact GAPP image then invokes production runtime launch, stdio/argument admission and selected child modes. SEC1/SEC2 extends the immutable Ring 3 fixture with executable/discovery, READ-to-WRITE/MANAGE and zero-headroom heap denials; the ELF data extent includes the new bounded pathname.",
-    "aliasing_lifetime": "Linked GRD1/GAPP/ELF bytes immutable; production loader separately copies user code/data into owned mappings. Child launch blob is read only after its ABI version/length checks, with no kernel function call into fixture bytes.",
-    "synchronization": "Parent/child storage and register state are private; handles are per-process capabilities. Context switches save state through production entry; no simultaneous kernel borrow of Ring3 memory.",
-    "assembly": "INT0x80 macros clear unused argument registers, keep selected inputs, use exact ABI syscall numbers. Child checks initial RSP mod16=8 and launch-data version/length; uses no SysV64 kernel call. Exit UD2 is an unexpected-return sentinel.",
-    "failure_containment": "Fixture checks invalid whole-range pointers, version/stdin denial, ambient-authority refusal, namespace escape, exact output/error, then exit/fault/hold. Parent wait/reap and production coordinator validate cleanup and failed-launch rollback.",
-    "evidence": [
-      "kernel/src/spawn_runtime_probe.rs",
-      "kernel/src/native_spawn.rs",
-      "kernel/src/runtime.rs",
-      "docs/SECURITY.md"
-    ],
-    "disposition": "reviewed",
-    "path": "kernel/src/spawn_runtime_probe.S",
-    "line": 1,
-    "column": 1,
-    "kind": "assembly_file",
-    "sha256": "f903337c9f6463546fb42b5030a37a3dbc748f86c8a52d83987ebc3da9047fc5"
   },
   {
     "caller_obligations": "Site kernel/src/stream_probe.S:1:1 (assembly_file): stream_probe::run supplies role/handles/expected errors and executes via production ELF loader/int0x80; fixture code never executes at CPL0.",
@@ -3155,29 +3114,7 @@
     "sha256": "c74257e761a75307c539afd46bb05f7cdb29839a80da6d991eedc5fc14e3634e"
   },
   {
-    "caller_obligations": "Site kernel/src/userspace_entry.rs:245:12 (unsafe_fn): run_slice is the sole production caller: IF clear, validated immutable local UserContext snapshot, current-process ContextSlot claimed, private root active; xstate aligned and selectors belong to the same stationary current process. Snapshot lifetime covers complete void trampoline call. Review corrected prior inaccurate same-process requirement for context: actual caller passes a separate immutable local snapshot.",
-    "aliasing_lifetime": "Return RSP/RIP slots name suspended coordinator frame/fixed label; XSTATE/selectors name process fields derived from original publication pointer. Scoped Rust process borrows never overlap assembly field access. No reference covers BSP_ARCH return words.",
-    "synchronization": "One BSP and one ContextSlot publication own four return words. Interrupt gates/entry guard exclude nested Rust. New entry refuses IF enabled; root restoration and unpublication occur after all four words retire.",
-    "assembly": "SysV64 trampoline saves RBP/RBX/R12-R15 and flags, then IRETQ enters validated user frame. Assembly return retires four slots before switching RSP and jumping fixed saved label; epilogue restores flags/callee-saved state. XSTATE helpers clobber only RAX and preserve flags; complete user GPR save precedes calls. Syscall call stack is aligned before Rust, AC/DF clear, no red zone/SIMD compiler use. No Rust call may occur between return destination capture and jump.",
-    "failure_containment": "FXSAVE/FXRSTOR or selector restore faults are terminal kernel faults. Entry wrapper refuses IF-enabled dispatch and nonzero retirement words before root/publication retirement; process fault/exit uses captured state, never a second post-Rust save.",
-    "evidence": [
-      "kernel/src/userspace_entry.rs",
-      "kernel/src/userspace.rs",
-      "kernel/src/context_slot.rs",
-      "docs/CPU_STATE.md",
-      "tools/test_user_entry_retirement.py",
-      "docs/evidence/f4-close/commands/system-retirement.txt",
-      "docs/evidence/f1.2/metadata-tcg/serial.txt"
-    ],
-    "disposition": "fixed",
-    "path": "kernel/src/userspace_entry.rs",
-    "line": 245,
-    "column": 12,
-    "kind": "unsafe_fn",
-    "sha256": "d6c2684673d4663d3d23e9900735cd3413621fc6bc3ed2df15598d23e80d74c2"
-  },
-  {
-    "caller_obligations": "Site kernel/src/userspace_entry.rs:256:5 (unsafe_block): run_slice is the sole production caller: IF clear, validated immutable local UserContext snapshot, current-process ContextSlot claimed, private root active; xstate aligned and selectors belong to the same stationary current process. Snapshot lifetime covers complete void trampoline call.",
+    "caller_obligations": "Site kernel/src/userspace_entry.rs:258:5 (unsafe_block): run_slice is the sole production caller: IF clear, validated immutable local UserContext snapshot, current-process ContextSlot claimed, private root active; xstate aligned and selectors belong to the same stationary current process. Snapshot lifetime covers complete void trampoline call.",
     "aliasing_lifetime": "Return RSP/RIP slots name suspended coordinator frame/fixed label; XSTATE/selectors name process fields derived from original publication pointer. Scoped Rust process borrows never overlap assembly field access. No reference covers BSP_ARCH return words.",
     "synchronization": "One BSP and one ContextSlot publication own four return words. Interrupt gates/entry guard exclude nested Rust. New entry refuses IF enabled; root restoration and unpublication occur after all four words retire.",
     "assembly": "SysV64 trampoline saves RBP/RBX/R12-R15 and flags, then IRETQ enters validated user frame. Assembly return retires four slots before switching RSP and jumping fixed saved label; epilogue restores flags/callee-saved state. XSTATE helpers clobber only RAX and preserve flags; complete user GPR save precedes calls. Syscall call stack is aligned before Rust, AC/DF clear, no red zone/SIMD compiler use. No Rust call may occur between return destination capture and jump.",
@@ -3193,13 +3130,13 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/userspace_entry.rs",
-    "line": 256,
+    "line": 258,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "932633ba882c7d03095d4c523a674ffb143e69ad8230000fc0bf47f290ac0012"
   },
   {
-    "caller_obligations": "Site kernel/src/userspace_entry.rs:260:8 (unsafe_block): run_slice is the sole production caller: IF clear, validated immutable local UserContext snapshot, current-process ContextSlot claimed, private root active; xstate aligned and selectors belong to the same stationary current process. Snapshot lifetime covers complete void trampoline call.",
+    "caller_obligations": "Site kernel/src/userspace_entry.rs:262:8 (unsafe_block): run_slice is the sole production caller: IF clear, validated immutable local UserContext snapshot, current-process ContextSlot claimed, private root active; xstate aligned and selectors belong to the same stationary current process. Snapshot lifetime covers complete void trampoline call.",
     "aliasing_lifetime": "Return RSP/RIP slots name suspended coordinator frame/fixed label; XSTATE/selectors name process fields derived from original publication pointer. Scoped Rust process borrows never overlap assembly field access. No reference covers BSP_ARCH return words.",
     "synchronization": "One BSP and one ContextSlot publication own four return words. Interrupt gates/entry guard exclude nested Rust. New entry refuses IF enabled; root restoration and unpublication occur after all four words retire.",
     "assembly": "SysV64 trampoline saves RBP/RBX/R12-R15 and flags, then IRETQ enters validated user frame. Assembly return retires four slots before switching RSP and jumping fixed saved label; epilogue restores flags/callee-saved state. XSTATE helpers clobber only RAX and preserve flags; complete user GPR save precedes calls. Syscall call stack is aligned before Rust, AC/DF clear, no red zone/SIMD compiler use. No Rust call may occur between return destination capture and jump.",
@@ -3215,7 +3152,7 @@
     ],
     "disposition": "reviewed",
     "path": "kernel/src/userspace_entry.rs",
-    "line": 260,
+    "line": 262,
     "column": 8,
     "kind": "unsafe_block",
     "sha256": "0eb1fe1d62937257d2f25cd7778021e60714a05ff1c0e813143d03207036c854"
@@ -3238,5 +3175,125 @@
     "column": 1,
     "kind": "assembly_file",
     "sha256": "491baad4fa90ba83cf311b12f0f645b5864557fdb3709b122e6fc4bfa9cacdb4"
+  },
+  {
+    "caller_obligations": "Site kernel/src/interrupt_entry.S:1:1 (assembly_file): IDT gates alone invoke these stub addresses; never call them as normal Rust functions. arch::init installs all 256 normalized vectors and admitted stacks before enable. Error-code vectors are CPU exceptions, not software INT calls.",
+    "aliasing_lifetime": "Hardware and assembly own bounded frames on permanent IST/privilege stacks. Complete GPR save precedes scratch use; frame pointers passed to Rust are aligned and valid only until callback returns. UserProcess backing is disjoint from entry stack.",
+    "synchronization": "Interrupt gates clear IF. Entry guard excludes nested Rust and redirects nested/emergency entries to terminal handling; only user-origin entries save/restore published process XSTATE.",
+    "assembly": "genos_push/pop_regs preserve all fifteen GPRs. DF and live AC clear before Rust; CS offsets come from Rust layouts. Aligned call saves original RSP in a reserved 16-byte slot; SysV64 call alignment and disabled red zone hold. Exception vector/error words are normalized and removed before IRETQ; preemption returns through trampoline only after entry release. Save/restore helpers clobber only already-saved RAX; claim/release scratch GPRs are likewise saved. Before XSTATE/GPR restore, genos_restore_xstate loads the five long-mode IRET words relative to the caller CS offset into the SysV argument registers and calls genos_check_irq_return aligned. All GPRs are already saved, so RDI/RSI/RDX/RCX/R8/RAX are free scratch. A nonzero result jumps to genos_leave_entry, which releases the entry claim and leaves through the trampoline without IRETQ.",
+    "failure_containment": "User-origin local faults terminate exact current process; unexpected kernel vectors halt. No bare catch-all IRET; unowned PIC IRQs are masked/acknowledged. Terminal nested paths do not borrow Rust state. genos_check_irq_return halts on an invalid kernel return frame and records a pending process fault for an invalid user frame, so neither reaches IRETQ.",
+    "evidence": [
+      "kernel/src/interrupt_entry.S",
+      "kernel/src/interrupts.rs",
+      "kernel/src/userspace_entry.rs",
+      "kernel/src/exception.rs",
+      "docs/CPU_STATE.md",
+      "tools/test_exception_entry.py",
+      "docs/evidence/f1.2/exception-harness.txt"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/interrupt_entry.S",
+    "line": 1,
+    "column": 1,
+    "kind": "assembly_file",
+    "sha256": "0c9499b92af5d303a154390f4e51557c66f521434b7a71dbe8fbcf3befd85984"
+  },
+  {
+    "caller_obligations": "edit_supervisor: caller exclusively owns the cloned four-level supervisor tree and supplies an editor that only tightens leaves or splits them into owned tables.",
+    "aliasing_lifetime": "Edits reach a private clone. Commit swaps all 512 root entries, leaving the detached old hierarchy owned by the stage and the root identity unchanged.",
+    "synchronization": "Caller excludes IRQs, other CPUs and concurrent walkers. The retire callback runs after the root entries change and before any old table is released.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Clone exhaustion or an editor error releases the never-reachable stage; there is no fallible step after the first root write.",
+    "evidence": [
+      "kernel/src/page_table.rs",
+      "kernel/src/paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/page_table.rs",
+    "line": 165,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "b839bc3df57de08f30e3fc3bbfd80e531d35689e9887be854e628799947dddd7"
+  },
+  {
+    "caller_obligations": "tighten: root names the inactive clone from edit_supervisor. Address must be aligned, nonnull and below user space; W+X is refused.",
+    "aliasing_lifetime": "Writes only stage tables and freshly allocated children. A split fills all 512 entries before linking the child and preserves the PAT bit.",
+    "synchronization": "Caller excludes IRQs, other CPUs and concurrent walkers. The retire callback runs after the root entries change and before any old table is released.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Missing, user, relaxing and 512 GiB leaf requests return errors. A partial split stays in the stage, which the caller discards.",
+    "evidence": [
+      "kernel/src/page_table.rs",
+      "kernel/src/paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/page_table.rs",
+    "line": 193,
+    "column": 5,
+    "kind": "unsafe_fn",
+    "sha256": "df34593861731d899aab1d58c8f4e11764caad5c6ab065899794c06b995e2cc9"
+  },
+  {
+    "caller_obligations": "Test fixture: owns every simulated table by identifier.",
+    "aliasing_lifetime": "Map-backed tables; no address is dereferenced as hardware memory.",
+    "synchronization": "Single-threaded host test; no device, DMA or interrupt handler runs.",
+    "assembly": "No handwritten assembly in this construct. Any MMIO, CR3 or trap helper it reaches carries a separate record.",
+    "failure_containment": "Checks each allocation and edit prefix leaves the original tree and ownership unchanged, then checks successful splits and full release.",
+    "evidence": [
+      "kernel/src/page_table.rs",
+      "kernel/src/paging.rs",
+      "docs/TLB_RETIREMENT.md",
+      "docs/MEMORY.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/page_table.rs",
+    "line": 368,
+    "column": 9,
+    "kind": "unsafe_block",
+    "sha256": "b2e6806eda81ad12f89e72707f5a602c2cb6a0f9142fc4b5322a93c579b22df2"
+  },
+  {
+    "caller_obligations": "Site kernel/src/spawn_runtime_probe.S:1:1 (assembly_file): spawn_runtime_probe::run stores exact GAPP image then invokes production runtime launch, stdio/argument admission and selected child modes. SEC1/SEC2 extends the immutable Ring 3 fixture with executable/discovery, READ-to-WRITE/MANAGE and zero-headroom heap denials; the ELF data extent includes the new bounded pathname. The parent takes the granted-spawn branch only when the Rust probe wrote a nonzero file handle at header offset 88; otherwise the original sequence is unchanged.",
+    "aliasing_lifetime": "Linked GRD1/GAPP/ELF bytes immutable; production loader separately copies user code/data into owned mappings. Child launch blob is read only after its ABI version/length checks, with no kernel function call into fixture bytes.",
+    "synchronization": "Parent/child storage and register state are private; handles are per-process capabilities. Context switches save state through production entry; no simultaneous kernel borrow of Ring3 memory.",
+    "assembly": "INT0x80 macros clear unused argument registers, keep selected inputs, use exact ABI syscall numbers. Child checks initial RSP mod16=8 and launch-data version/length; uses no SysV64 kernel call. Exit UD2 is an unexpected-return sentinel. The added branch issues INT0x80 71 with supervisor, 752-byte record, file, zero writable flag and zero reserved word; results above -16 unsigned are failures. The child branch selects on argument byte g, reads 32 bytes with syscall 14 through the RCX file handle into its private data page, and checks the reported length.",
+    "failure_containment": "Fixture checks invalid whole-range pointers, version/stdin denial, ambient-authority refusal, namespace escape, exact output/error, then exit/fault/hold. Parent wait/reap and production coordinator validate cleanup and failed-launch rollback. The granted branch reaches spawn_hold or spawn_fail only; its child exits zero after an exact read and fails otherwise.",
+    "evidence": [
+      "kernel/src/spawn_runtime_probe.rs",
+      "kernel/src/native_spawn.rs",
+      "kernel/src/runtime.rs",
+      "docs/SECURITY.md"
+    ],
+    "disposition": "reviewed",
+    "path": "kernel/src/spawn_runtime_probe.S",
+    "line": 1,
+    "column": 1,
+    "kind": "assembly_file",
+    "sha256": "becdb629e41ae224b9531e64120cc1726da5a728bd6baacf1e7b5565919d4dad"
+  },
+  {
+    "caller_obligations": "Site kernel/src/userspace_entry.rs:245:12 (unsafe_fn): run_slice is the sole production caller: IF clear, validated immutable local UserContext snapshot, current-process ContextSlot claimed, private root active; xstate aligned and selectors belong to the same stationary current process. Snapshot lifetime covers complete void trampoline call. Review corrected prior inaccurate same-process requirement for context: actual caller passes a separate immutable local snapshot.",
+    "aliasing_lifetime": "Return RSP/RIP slots name suspended coordinator frame/fixed label; XSTATE/selectors name process fields derived from original publication pointer. Scoped Rust process borrows never overlap assembly field access. No reference covers BSP_ARCH return words.",
+    "synchronization": "One BSP and one ContextSlot publication own four return words. Interrupt gates/entry guard exclude nested Rust. New entry refuses IF enabled; root restoration and unpublication occur after all four words retire. In performance-metrics builds performance::leave(true) closes the coordinator span after the IF check and before the trampoline; it touches only its own counters, never the context, XSTATE or selector pointers.",
+    "assembly": "SysV64 trampoline saves RBP/RBX/R12-R15 and flags, then IRETQ enters validated user frame. Assembly return retires four slots before switching RSP and jumping fixed saved label; epilogue restores flags/callee-saved state. XSTATE helpers clobber only RAX and preserve flags; complete user GPR save precedes calls. Syscall call stack is aligned before Rust, AC/DF clear, no red zone/SIMD compiler use. No Rust call may occur between return destination capture and jump.",
+    "failure_containment": "FXSAVE/FXRSTOR or selector restore faults are terminal kernel faults. Entry wrapper refuses IF-enabled dispatch and nonzero retirement words before root/publication retirement; process fault/exit uses captured state, never a second post-Rust save.",
+    "evidence": [
+      "kernel/src/userspace_entry.rs",
+      "kernel/src/userspace.rs",
+      "kernel/src/context_slot.rs",
+      "docs/CPU_STATE.md",
+      "tools/test_user_entry_retirement.py",
+      "docs/evidence/f4-close/commands/system-retirement.txt",
+      "docs/evidence/f1.2/metadata-tcg/serial.txt"
+    ],
+    "disposition": "fixed",
+    "path": "kernel/src/userspace_entry.rs",
+    "line": 245,
+    "column": 12,
+    "kind": "unsafe_fn",
+    "sha256": "92e4faf67173d040c9d53fbafaaec9f034ff9ab3cc33054895ceb54f55f26b55"
   }
 ]
