@@ -24,7 +24,7 @@
   },
   "production_sha256": {
     "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-    "kernel/src/network.rs": "6a92ecae31a19b672f70809e3ee968d59bac7a8111059bc9b5833b08e593dc97",
+    "kernel/src/network.rs": "e97ee5995398c885f9612ae06b9ce61cf91cc264ed15111ecd2009b9f21a4f3c",
     "kernel/src/socket.rs": "5a9007ce2115994e1f1bde05d56c2327338a1320997610a08283c821caf392c7"
   },
   "input_classes": {
