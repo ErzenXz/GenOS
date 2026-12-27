@@ -155,7 +155,8 @@ class EvidenceTests(unittest.TestCase):
                   "faulting.yields == 0\n"
                   "(1..=16).contains(&process.preemptions)\n"
                   "process.completion_order > faulting.completion_order\n")
-        original = ("if !xstate_probe::run() {\n}\n"
+        launch = "let faulting = require_process(build_process(1, TOKEN_FAULT, elf_bytes));\n"
+        original = ("if !xstate_probe::run() {\n}\n" + launch +
                     "const FAULT_EXIT_CODE: u8 = 128 + 14;\n"
                     "faulting.fault_vector == 14\n"
                     "faulting.fault_error == 0x6\n"
@@ -183,6 +184,9 @@ class EvidenceTests(unittest.TestCase):
                 expected = expected.replace("faulting.fault_error == 0x6", f"faulting.fault_error == {error}")
                 expected = expected.replace("faulting.fault_address == paging::USER_STACK_GUARD",
                                             "faulting.fault_address == kernel::user_heap::BASE")
+                # Heap calls need an explicit grant; only the faulting process gains it.
+                expected = expected.replace(launch, launch.replace("let ", "let mut ", 1)
+                                            + "    faulting.profile = kernel::sandbox::Profile::Output;\n")
                 self.assertEqual(kernel.read_text(), expected)
 
     def test_physical_alias_faults_cannot_pass_without_sealing_or_exact_target(self):
