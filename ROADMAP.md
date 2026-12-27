@@ -2,14 +2,14 @@
 
 ## Console release dashboard
 
-**12 December 2026 · Experimental · Working branch**
+**27 December 2026 · Experimental · Working branch**
 
 The finish line for this plan is **R3, a stable GenOS console on one
 x86-64 reference VM**. The target machine has 512 MiB of RAM, one admitted
 CPU, UEFI, a serial terminal and the GenOS data disk. Graphics, everyday
 physical hardware and public network services have separate release gates.
 
-**Where we are** — Three capabilities have earlier guest evidence, two new
+**Where we are** — Two capabilities have earlier guest evidence, three
 capabilities pass host checks, two milestones have open engineering work
 and three release milestones remain. None of R1, R2 or R3 is signed off.
 A host check exercises code without starting a guest. Earlier guest results
@@ -21,22 +21,25 @@ a count of implemented features would overstate release readiness.
 | 01 · Kernel integrity | Partial | Close F0–F7, including exceptional returns, permission rollback, frame reuse, interrupt budgets and independent build evidence. See [verification](docs/VERIFICATION.md). |
 | 02 · Interactive shell | Earlier guest | Repeat command editing, path navigation, file changes and shell replacement with the [console workflow](docs/CONSOLE_WORKFLOW.md). |
 | 03 · Native apps | Earlier guest | Sustain the shell plus eight owned native children, enforce admission limits and reclaim their resources. See [C5](#c5--stable-console-reference-acceptance). |
-| 04 · Pipes and scripts | Earlier guest | Recheck byte delivery, cancellation, redirects and script limits with current storage. See [pipelines](docs/PIPELINES.md) and [scripts](docs/SCRIPTING.md). |
+| 04 · Pipes and scripts | Host passed | Two background pipelines, foreground delegation and whole-pipeline cancellation pass host checks. Verify concurrent cancellation, redirected bytes and script interaction in a guest. See [pipelines](docs/PIPELINES.md) and [scripts](docs/SCRIPTING.md). |
 | 05 · Persistent 1 MiB files | Host passed | Kernel tests cover 2 MiB total, exact remount, partial writes, interruption and corrupt-page fallback. Confirm a full file through Ring 3, power cycle, then compare independently. See [storage](docs/STORAGE.md). |
-| 06 · Process controls | Host passed | The normal shell builds with batch controls and bounded waits. Verify live, paused, exited and faulted jobs, timeout retention and cleanup through the terminal. See [commands](docs/TERMINAL.md). |
-| 07 · Storage recovery and growth | Partial | Extend serial backup and restore to large snapshots, finish owner budgets and namespace growth, and complete S1/S2 failure and latency checks. |
-| 08 · Integrated preview | Open | Merge the dependent changes, pass required checks on the combined revision and publish one reproducible image. R2 requires R1, S1/S2 and C1–C4. |
+| 06 · Process controls | Host passed | The normal shell builds with batch controls and bounded waits. Verify live, paused, exited, faulted and replaced sessions, timeout retention and cleanup through the terminal. See [commands](docs/TERMINAL.md). |
+| 07 · Storage recovery and growth | Partial | Full-volume serial backup, restore and v3-to-v4 migration pass host checks. Run them in a guest, finish durable owner budgets and namespace growth, and complete S1/S2 failure and latency checks. |
+| 08 · Integrated preview | Open | The dependent changes are merged on a local branch. Pass the guest and remote checks on the combined revision and publish one reproducible image. R2 requires R1, S1/S2 and C1–C4. |
 | 09 · Sustained operation | Open | Qualify the candidate under C5 with 1,000 fresh boots, 10,000 lifecycle cycles, a 72-hour mixed workload and the independent storage fault matrix. |
 | 10 · Stable console | Open | Review resource baselines and latency budgets, resolve unexplained failures, reproduce on an independent clean host and publish the supported profile and recovery instructions. |
 
-**Current verification** — [1,076 Rust host tests passed](docs/evidence/december-integration-host/host-tests.txt)
-on `5c23f556`. Both shell profiles and the kernel built. Offline backup and
-read-only restore preserved two 1 MiB files in a disposable image. This
-revision has no guest run. [Build and test record](docs/evidence/december-integration-host/result.json).
+**Current verification** — The December 27 integration combines ten
+engineering branches. Its host suites and the release checks for the kernel,
+bootloader and both shell profiles pass on one revision. **That revision has never booted**: no guest run
+exists for any of this work. The
+[merged host record](docs/VERIFICATION.md#december-27-eaek-merged-host-qualification)
+lists the results, the check that could not run and every pending guest command.
 
-**Next engineering priority** — Make full-volume backup and restore cover the
-new large-file layout. Then close the kernel rollback and owner-budget gaps.
-Retain failures and exact revision IDs when updating the evidence below.
+**Next engineering priority** — Run the pending guest commands on the merged
+revision and fix what they find. Then close namespace growth and durable
+owner budgets. Retain failures and exact revision IDs when updating the
+evidence below.
 
 The detailed F, S and C criteria below remain the release checklist. Older
 execution records and the [previous roadmap](docs/history/2026-09-08-roadmap-before-refresh.md)
@@ -284,6 +287,11 @@ must not deepen a known ownership or isolation violation.
   [All seven stacks](docs/KERNEL_STACKS.md) have fourteen guards, high-water readings and sixteen real CPU cases, including every guard and a compiler-generated 12-KiB frame probe. Same-IST/NMI nesting and return faults remain F1.4.
 - [ ] **F1.4:** specify and test NMI/machine-check/same-IST nesting, fault-during-return and malformed return state. Recover only where a safe recovery contract is demonstrated; otherwise halt deliberately.
   **Blocked: current-source strict IRET qualification requires Linux x86_64 with usable KVM, unavailable on this macOS ARM host; physical qualification requires an exposed x86_64 test machine.** The [criteria/evidence map](docs/F14_RETURN_QUALIFICATION.md#close-out-criteria-and-evidence-map) covers every published IST claim/release state and both active-flag edges with fourteen real NMI fixtures. The complete 40-case TCG matrix has 38 passes and the two unchanged strict IRET failures. Full `cargo xtask test` on clean `ffbcb4f` passes mapping/memory/boot/recovery/scripting, then fails the unchanged pipeline deadline; the separate unchanged pipeline retry passes both modes. Those branch runs did not establish an uninterrupted full-gate pass; see the [merged-batch audit](docs/MERGED_BATCH_AUDIT.md) for the integration follow-up. [Tracked raw proofs](docs/evidence/f23-f14/index.json) retain exact identities, QMP registers, CPU frames, UART exhaustion and cleanup. Arbitrary storms, MCIP-active second machine checks, SMP and recovery remain unsupported; this item stays unchecked.
+  **December 27, host evidence only:** Interrupt returns now validate the
+  saved frame directly and faults name their exact owner. The containment
+  matrix grows to 43 cases, whose new fixtures compile and have not run.
+  Strict KVM IRET and physical evidence stay open. Where this differs from the
+  text above, this note is current.
 - [x] **F1.5:** test missing/mixed CPU features and unsupported ISA use before admitting general applications. Record exactly what the reference CPU contract permits.
   [The admitted reference contract](docs/CPU_FEATURES.md) has eighteen passing kernel-lane CPU cases. Two actual FXSR/SSE-disabled variants fail in firmware before GenOS entry and remain explicit unsupported platform cases; injected CPUID samples test kernel rejection without relabeling those failures.
 
@@ -303,6 +311,10 @@ these remaining CPU-state and hardware obligations.
   A single bounded paging copy interface validates the whole range, owner, root, tables and pins before transfer. Mapping construction requires an inactive root; local retirement precedes unpin/scrub/reuse. DMA/raw-reference lifetime remains F3.2.
 - [ ] **F2.3:** extend actual CPU access tests across every mapping family and feature profile, including stale translations, cross-process aliases and failed protection changes.
   **Blocked: qualification beyond the admitted single-BSP QEMU profiles requires physical x86_64 hardware and additional named firmware/device profiles unavailable in this session.** The [criteria checklist](docs/CPU_ACCESS_TESTS.md#close-out-criteria-and-evidence-map) and [tracked evidence](docs/evidence/f23-f14/index.json) cover 184 exact CPU faults plus four shared-lifecycle runs across all SMEP/SMAP combinations: fourteen kernel guards, seven stack NX cases, sections/IDT, retained loader/firmware/APIC and an observed 2-MiB leaf, user mappings, stale translations and denied protection changes. Four actual NX-disabled variants exclude protection/user publication. Rollback, exhaustion, revocation and exact reclamation pass. Full `cargo xtask test` on clean `ffbcb4f` fails later at the unchanged pipeline deadline; a separate unchanged pipeline retry passes both modes. Those branch runs did not establish an uninterrupted full-gate pass; see the [merged-batch audit](docs/MERGED_BATCH_AUDIT.md) for the integration follow-up. Framebuffer/new drivers, other firmware topologies, PCID and SMP are outside the admitted contract. This item stays unchecked pending the named hardware qualification.
+  **December 27, host evidence only:** Supervisor permission changes are
+  transactional, with rollback and exhaustion tests. Guest translation checks
+  and additional hardware profiles stay open. Where this differs from the text
+  above, this note is current.
 
 ### F3 — Transactional physical and virtual memory
 
@@ -323,6 +335,12 @@ these remaining CPU-state and hardware obligations.
   duplicate and backing extent before the first copy/repost, while retaining
   IRQ readiness during immutable batch draining. Device isolation remains open.
   **Blocked (physical quiescence criterion):** qualification needs a named physical x86_64 machine/device unavailable on this macOS ARM host. IOMMU isolation/device-translation policy and broader driver retirement remain missing software, not external-permission blockers. See the [retained criterion map](docs/evidence/f3-device/README.md).
+  **December 27, host evidence only:** RX buffers and queue rings now have
+  dynamic owners released only after an observed device reset, peer memory is
+  charged to its owner, and duplicate-table teardown is refused. RX and queue
+  memory is therefore no longer permanent. Guest validation, IOMMU isolation,
+  physical quiescence and SMP retirement stay open. Where this differs from
+  the text above, this note is current.
 - [x] **F3.3:** define contiguous/ordered allocation and early-boot versus runtime allocation contracts; measure metadata overhead and maintain explicit RAM/region ceilings.
   Runtime grants are order-0 only, with no adjacency promise; firmware boot allocations and admitted runtime regions have separate owners. Metadata measures 591,760 bytes; usable coverage is bounded to 8 GiB/64 regions and live grants to 8192. Contiguous DMA allocation is not advertised.
 - [x] **F3.4:** audit existing constructors/destructors and failure boundaries, including page-table splitting, partial ELF load and handles. Recoverable failure must leave no leaked authority or frame. Apply the same gate when C1 later introduces heap/mapping growth; R1 does not require that later application feature.
@@ -395,6 +413,12 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   regression cap and rejects an actual one-cycle cap. Complete raw CLI/entry/IRET
   spans, teardown and a combined storage/network/process latency campaign still
   lack full-span budgets. These are local engineering gaps, not an external blocker.
+  **December 27, host evidence only:** Measured images now time raw CLI,
+  interrupt-gate, syscall, IRET and teardown spans, and synchronous UDP/TCP
+  exchanges run in the coordinator. The spans enclose some enabled execution,
+  so they are upper bounds and not exact IF-off durations. Guest maxima,
+  budgets derived from them and adversarial delivery stay open. Where this
+  differs from the text above, this note is current.
 - [x] **F5.3:** put current process/address space/scheduler-local/interrupt-local state behind a per-CPU-ready interface, while retaining exactly one active CPU in R1.
   **Implemented, local evidence:** scoped runtime/scheduler records plus one
   architecture companion now own tables, all seven stacks, entry ownership and
@@ -477,6 +501,11 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   Full `cargo xtask test` passed on clean `0609d86`; earlier failures remain
   retained. The full 24-hour command is documented but unexecuted; no F6.6 closure
   or C5 qualification is claimed.
+  **December 27, host evidence only:** The pressure fixture reads back full 1
+  MiB files, lifecycle runs can include Ring 3 faults and long runs resume
+  from hash-checked state. The fixtures compile. Neither campaign nor the
+  24-hour run has executed. Where this differs from the text above, this note
+  is current.
 
 ### F7 — Reviewable delivery process
 
@@ -517,9 +546,21 @@ Clean merged `74241df` passed the full locked suite; the [batch audit and retain
   The [post-merge batch audit](docs/evidence/merge-batch-2026-10-21/README.md)
   retains a full passing regression on clean `ea3ca5e` and rechecks F4.4/F6.2;
   the remaining F7.2 review above stays open.
+  **December 27, host evidence only:** The [release
+  audit](docs/RELEASE_AUDIT.md) covers all five protection modes, checks 188
+  historical manifests and replays four retained guard transcripts. The
+  guarantee map binds 146 executed host tests to the merged sources.
+  Protection cells, fresh image restoration, remaining transcripts and
+  exhaustive review stay open. Where this differs from the text above, this
+  note is current.
 - [x] **F7.3:** retain migration/downgrade/rollback plans for every public format/interface and a release-specific limitations snapshot.
   [The 20-boundary inventory](docs/COMPATIBILITY.md) has matched-bundle, data-preserving rollback and candidate-limit plans. This closes the local planning slice only; a promoted release still needs exact-version mixed-version/rejection/rollback execution and reviewer sign-off.
 - [ ] **F7.4:** require reproducible performance experiments and independent clean-build review. Do not optimize by removing required correctness work or relaxing a failing budget after the fact.
+  **December 27, host evidence only:** Performance limits and an isolated
+  build comparison exist. Two clean qualification builds on one machine
+  produced identical kernel and UEFI hashes. Default UEFI builds remain
+  nondeterministic. Full image comparison and independent reproduction stay
+  open. Where this differs from the text above, this note is current.
 
 ### Foundation gate exit
 
@@ -619,6 +660,13 @@ references, not an automatic filesystem selection. See [storage/platform researc
   power-loss qualification requires a suitable device/power-cut fixture; missing
   runtime integration and full migration qualification keep this item Partial,
   not an externally blocked close-out.
+  **December 27, host evidence only:** GFS2 v3-to-v4 migration keeps verified
+  fallback generations, full-volume serial transfer covers v4, and offline
+  tools upgrade, downgrade read-only and extract littlefs content to v3.
+  Images written by mixed versions keep a stale-reader risk until migrated.
+  Guest runs, littlefs activation, independent target decoding, richer
+  metadata, downgrade of a modified volume and physical power loss stay open.
+  Where this differs from the text above, this note is current.
 
 ## Stage 5.4E — Concurrent and production-oriented TCP
 
@@ -633,6 +681,12 @@ references, not an automatic filesystem selection. See [storage/platform researc
   parser and production decoder regressions. MSS negotiation, ISN/lifetime rules,
   urgent processing and the remaining unchecked mandatory criteria are software
   gaps; indexing them does not supply conformance evidence.
+  **December 27, host evidence only:** The [generated traceability
+  table](docs/TCP_TRACEABILITY.md) binds all 119 identifiers across 25 topics
+  to compiled tests or explicit gaps. MSS negotiation is implemented. ISNs use
+  the CPU random source and refuse when it fails; CPUs without one still
+  produce predictable ISNs. Urgent data and application-control criteria stay
+  open. Where this differs from the text above, this note is current.
 - [ ] **N1.2:** finish general byte streams, multi-segment flight/reassembly, sequence wrap, duplicate handling, simultaneous/half-close, reset, persist/zero-window, RTT/RTO, congestion and cancellation behavior.
   **Partial, local host evidence:** passive reassembly now holds arbitrary disjoint
   intervals within the existing 256-byte payload budget, retaining first arrivals,
@@ -659,6 +713,13 @@ references, not an automatic filesystem selection. See [storage/platform researc
   records the earlier temporary Cargo-cache failure and successful unchanged-source
   retry; [older evidence](docs/evidence/n1-followup/index.json) retains its original scope.
   These are implementation gaps, not an unavailable hardware or reviewer dependency.
+  **December 27, host evidence only:** Simultaneous open, bounded TIME-WAIT,
+  tuple reuse protection, active retransmission and persist timers, MSS
+  segmentation, fast retransmit, sparse active reassembly and background FIN
+  retry have host regressions. General active streams, larger sustained
+  flights, full RFC congestion behavior, passive handshake timing, final-close
+  errors and guest runs stay open. Where this differs from the text above,
+  this note is current.
 - [x] **N1.3:** prove fairness across different process owners, not only clients of one listener; stalled/malicious peers must stay inside per-owner memory, work, retry and lifetime budgets.
   **Implemented, retained local evidence:** combined exact-owner admission and
   memory quotas, shared receive/admission work limits, bounded rotating SYN,
@@ -686,10 +747,10 @@ Network methods and specification revisions: [network/hardware research](docs/re
 **Status: partial; control-plane and bounded kernel UDP/AAAA foundations have local evidence; application/host completeness remains open.**
 
 - [x] Advertised-prefix configuration, DAD, selected neighbor/control validation and router echo have reference evidence.
-- [ ] **N2.1 — Partial:** kernel-owned IPv6 UDP endpoints/exact demultiplexing, bounded retries/cleanup, single-interface source selection, IPv4-independent IPv6 initialization and an A/AAAA DNS codec have host evidence; the shell now has [retained native AAAA success/failure/recovery](docs/evidence/n2-icmp-dns/README.md) over owned IPv4 UDP on clean `c210c73`. Remaining: IPv6 userspace socket ABI and UDP/TCP applications, IPv6 DNS transport/configuration, general neighbor routing and broader address-selection policy. See [bounded contract](docs/IPV6.md).
-- [ ] **N2.2 — Partial:** one resolved router has bounded NUD, live known-router RA renewal/withdrawal, advertised timers, independent address/default-router leases and two-hour valid-lifetime handling; malformed, exhaustion, expiry, DAD/conflict, extension-order and fragment-discard host tests have [retained evidence](docs/evidence/n2-router/README.md). Incoming exact-UDP ICMPv6 errors now have [host evidence](docs/evidence/n2-icmp-dns/ipv6-host.txt). Remaining: general neighbor resolution/cache, randomized NUD timers, independent on-link prefix routes/renumbering, ICMPv6 errors beyond the incoming exact-UDP subset, outbound errors/rate limiting, PMTU, native live-RA qualification and full declared-node conformance. See [criterion checklist](docs/IPV6.md#n2-acceptance-checklist-and-retained-evidence-map).
-- [ ] **N2.3 — Partial:** actual frame/state-machine host tests cover IPv4-only, IPv6-only and dual-stack setup/UDP, exhausted DHCP initialization, malformed input, deadline/lease expiry, cancellation, port exhaustion, live RA withdrawal/recovery with exact UDP ownership and IPv4 preservation; existing DAD/conflict tests remain. Native single-family boots and IPv6 userspace application/expiry/conflict/recovery matrices remain open. See [evidence scope](docs/IPV6.md#evidence-and-remaining-work).
-- [ ] **N2.4 — Partial:** [address identifier policy](docs/IPV6.md#address-identifier-and-privacy-policy) publishes MAC-derived modified EUI-64, stable cross-prefix/reboot identifiers, terminal DAD conflict and absent privacy guarantees for the experimental single-interface VM; retained host tests exercise identity stability and prefix changes requiring DAD. Opaque/temporary identifiers, entropy-backed rotation, DHCPv6/RDNSS and multi-router profiles remain open.
+- [ ] **N2.1 — Partial, host evidence:** connected UDP6 sockets with typed handle authority, native `dns6` A/AAAA lookups and leased RDNSS configuration now join the earlier kernel endpoints and the [retained native AAAA run](docs/evidence/n2-icmp-dns/README.md) over IPv4 UDP on `c210c73`. Remaining: guest execution of UDP6, IPv6 TCP, dual bind and broader address selection. See [bounded contract](docs/IPV6.md) and [ADR-0029](docs/adr/0029-ipv6-udp.md).
+- [ ] **N2.2 — Partial, host evidence:** bounded on-link neighbor and prefix caches, sequential renumbering, randomized reachability timers, rate-limited closed-port errors and exact-path PMTU feedback now join the earlier router, RA and lease behavior ([retained evidence](docs/evidence/n2-router/README.md), [ICMPv6 errors](docs/evidence/n2-icmp-dns/ipv6-host.txt)). Remaining: full peer NUD, overlapping renumbering, general PMTU, live RA qualification and declared-node conformance. See [criterion checklist](docs/IPV6.md#n2-acceptance-checklist-and-retained-evidence-map).
+- [ ] **N2.3 — Partial, host evidence:** frame and state-machine tests cover IPv4-only, IPv6-only and dual-stack setup, UDP and leased DNS6 exchanges, with exhaustion, malformed input, expiry, cancellation, live RA withdrawal and recovery. Remaining: native single-family boots and the application, expiry, conflict and recovery matrices. See [evidence scope](docs/IPV6.md#evidence-and-remaining-work).
+- [ ] **N2.4 — Partial, host evidence:** the [address identifier policy](docs/IPV6.md#address-identifier-and-privacy-policy) now uses entropy-backed identifiers with rotation. A CPU without entropy still falls back to a MAC-derived identifier. Remaining: persistence across reboots, DHCPv6 and multiple routers.
 
 A router echo does not close these gates. `net` is a configuration diagnostic,
 not evidence of Internet or TLS connectivity.
@@ -700,8 +761,19 @@ not evidence of Internet or TLS connectivity.
 
 - [ ] **SEC1:** define attacker/firmware/device/CPU assumptions; audit cross-process, filesystem, service and network authority. Native spawn should grant only explicit capabilities.
   Partial: [criterion/evidence map](docs/SECURITY.md#sec1sec2-acceptance-checklist-and-evidence-map) retains threat assumptions, exact socket requests, READ-only call-63 sandbox/stdio grants and live VFS revalidation with denial, replay, wakeup and cleanup tests. Supervised services now select a default-deny endpoint-only profile with [retained host/TCG evidence](docs/evidence/sec1-service-authority/README.md): 1,960 denied calls, explicit endpoints, queue exhaustion, replay denial and cleanup. Legacy call-55/other developer launches still expose ambient authority; their migration, general delegation/egress and broader hostile-workload campaigns remain. Blocked: independent review requires an independent reviewer.
+  **December 27, host evidence only:** Launch profiles deny by default, call
+  55 is restricted, file delegation is attenuated and a 64-case hostile
+  authority campaign passes. Guest compatibility, mixed-pressure testing,
+  destination restrictions and independent review stay open. Where this
+  differs from the text above, this note is current.
 - [ ] **SEC2:** provide cryptographic entropy/reseed policy, local user/service/session identity where supported, permissions, attenuated delegation, sandbox profiles and resource limits.
   Partial: CPU-seeded ChaCha20 [entropy/reseed policy](docs/SECURITY.md#cpu-seeded-cryptographic-entropy), a default-deny READ sandbox, attenuated stdio/directory grants and continuing handle/mapped-leaf ceilings have scoped tests and a [retained criterion map](docs/SECURITY.md#sec1sec2-acceptance-checklist-and-evidence-map). Authenticated user/service/session permissions, general delegation/writable profiles, crypto consumer migration and wider resource/egress qualification remain software work. Blocked: physical entropy-source qualification needs a named x86_64 CPU/microcode platform; this ARM host provides only TCG emulation. No hardened claim or full close-out.
+  **December 27, host evidence only:** Writable sandboxes, per-process storage
+  and egress budgets, local permission checks and entropy-backed protocol
+  identifiers have host tests. Storage budgets last for a process lifetime
+  only. Authenticated users, durable ownership quotas, CPU budgets and
+  physical entropy qualification stay open. Where this differs from the text
+  above, this note is current.
 - [ ] **SEC3:** integrate maintained reviewed TLS 1.3/crypto in userspace after streams, entropy, trust and time exist. Test hostname/path/signature/expiry failures; no plaintext downgrade for credentials, updates or personal data.
 - [ ] **SEC4:** define trust-root provisioning, versions/expiry, key rotation/revocation, target compatibility and persistent anti-rollback state. Evaluate a maintained TUF implementation; signatures alone do not establish an update system.
   **Partial:** the [offline host slice](docs/TRUSTED_UPDATES.md) uses pinned
@@ -710,6 +782,12 @@ not evidence of Internet or TLS connectivity.
   clock/key-reset checkpoints before successor reads, with SIGKILL/revocation
   tests. Shipped roots/key custody, non-root per-role interruption checkpoints,
   independent conformance review, guest time and protected anti-rollback anchors remain open.
+  **December 27, host evidence only:** Timestamp, snapshot and targets roles
+  now have durable checkpoints with interruption tests, and signed boot
+  envelopes are bounded and admitted. Only test keys exist. Shipped roots,
+  production custody, conformance review, trusted guest time and protected
+  rollback anchors stay open. Where this differs from the text above, this
+  note is current.
 - [ ] **SEC5:** separate download, verification, installation, activation and boot-health confirmation; test interruption at each step and retain an authorized recovery path. A/B images are a candidate, not a mandated layout.
   **Partial:** the same host slice implements durable inactive-slot installation,
   pending activation, one attempted boot, exact health tokens and authorized
@@ -726,7 +804,19 @@ not evidence of Internet or TLS connectivity.
   unchanged TCG serial-input readiness deadline. Those branch attempts remain
   incomplete; the later [merged full regression](docs/MERGED_DF_DJ_AUDIT.md#combined-source-execution-and-fixes)
   passes on clean `9b7313a`, including the update interruption tests.
+  **December 27, host evidence only:** The host exports an ESP and the UEFI
+  loader selects A/B images with one attempted boot, health confirmation,
+  fallback and authorized recovery. The loader checks hashes, not signatures,
+  and trusts whoever can write the ESP. No guest has executed it.
+  Authenticated health, firmware persistence and physical power cuts stay
+  open. Where this differs from the text above, this note is current.
 - [ ] **SEC6:** publish unsafe/threat review, dependency/provenance inventory, supported versions, response policy and mitigation limits. Secure/measured boot, secrets storage and IOMMU claims require their own implementation and hardware evidence.
+  **December 27, host evidence only:** The [dependency
+  inventory](docs/RELEASE_DEPENDENCIES.tsv), response policy, supported
+  versions and mitigation limits are published in the [console release
+  profile](docs/CONSOLE_RELEASE.md). Independent review and candidate
+  attestation stay open. Where this differs from the text above, this note is
+  current.
 
 An explicitly offline, developer-built console milestone need not ship TLS, multiuser
 login or automatic update clients. That exclusion must remain visible in its profile;
@@ -891,6 +981,12 @@ choices, not prerequisites for GenOS's own launch/stream model.
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These
   are implementation dependencies available here; the item remains Partial.
+  **December 27, host evidence only:** The shell retains two background
+  pipelines with monotonic IDs, delegates foreground input under
+  authentication, restores the mode after exit, fault or kill, and cancels a
+  whole pipeline while background work continues. Guest lifecycle and
+  reclamation evidence stays open. Where this differs from the text above,
+  this note is current.
 - [x] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
   **Implemented, local evidence:** the [criterion checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
   maps the full bounded language, active `source`, optional startup/cwd
@@ -971,10 +1067,18 @@ thresholds supplied by a standard or proof that no defects remain.
   retain the 512 MiB one-CPU TCG proof; held children do not establish a busy-app
   or sustained/soak result.
 - [ ] Complete 1000 fresh boots; at least 10000 launch/exit/fault/kill/reap cycles in sustained runs; and a 72-hour mixed terminal/storage/process workload on one boot.
+  **December 27, host evidence only:** Resumable `cargo xtask qualify`
+  workloads exist for boots, lifecycle, pressure and the 24-hour and 72-hour
+  runs, with host rejection tests. None has run on this revision. Where this
+  differs from the text above, this note is current.
 - [ ] Require zero unexplained reset, hang, mixed committed state, authority leak or post-warmup unbounded resource growth. Use exact resource baselines and bounded-cache explanations, not aggregate “looks stable” logs.
 - [ ] Run the storage failure/recovery matrix independently of normal workloads, plus the applicable network/device matrix. Successful writes survive remount under the stated device fault model.
 - [ ] Measure cold/warm boot-to-input-ready, idle CPU/wakeups/memory, input/command latency, syscall/process/stream/storage cost and worst observed IRQ-masked time. Publish raw samples, spread and correctness results; freeze budgets from evidence rather than inventing performance wins.
   **Partial, implemented with local evidence:** the [criteria and results](docs/PERFORMANCE.md) retain three cold/warm measured-release samples, checked workload costs, idle resources, network baselines, raw data/spread and evidence-derived budget proposals. Remaining local implementation: instrument complete raw CLI, already-masked and assembly IF-off spans; callback maxima do not cover them. A later candidate must evaluate predeclared acceptance budgets. This is not a KVM/hardware dependency; full C5 qualification remains open.
+  **December 27, host evidence only:** Collection now covers idle polling
+  time, dispatch wakeups and enclosing masked intervals, and a run can reject
+  a declared budget. Guest samples and an accepted budget stay open. Where
+  this differs from the text above, this note is current.
 - [ ] Have an independent clean environment reproduce the candidate image/workflow and complete Stage 10's independent console release checklist. Use a dedicated test environment capable of the required uninterrupted soak; the current 180-minute scheduled job cannot establish a 24/72-hour run.
   The 180-minute limit above records the original acceptance checklist.
   The repeated-boot job now allows 300 minutes for 125 batches of eight VMs.
@@ -1026,7 +1130,11 @@ laptop or multicore feature, but it must meet the contracts of the devices it us
 
 ## Stage 10 — Production candidate and daily-use qualification
 
-**Status: planned. Evaluated per supported product/profile, including console-only.**
+**Status: Partial for the console profile, planned otherwise.** The
+[console release profile](docs/CONSOLE_RELEASE.md) documents compatibility, recovery
+and publication procedures. There are no candidate hashes, no independent
+reproduction and no migration qualification. Evaluated per supported
+product/profile, including console-only.
 
 The console release checklist below consumes implementation and test evidence; it
 does not require an R3 label as an input. Passing C5's workload gates and this

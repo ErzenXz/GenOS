@@ -108,739 +108,744 @@
       "result": "docs/evidence/df-dj-merged/host-protocol/result.json",
       "result_sha256": "bdc8a42e7644a3140947a0a648008a424f47bf6729b5ea3736a7a9052e0e7205"
     },
-    "december-integration-host": {
-      "source_commit": "5c23f556c85253071d020624863606ef66178299",
-      "log": "docs/evidence/december-integration-host/host-tests.txt",
-      "result": "docs/evidence/december-integration-host/result.json",
-      "sha256": "cff1e1e12a4c1f66c75bea69a9e379446b62f00cd5a9d99966cc7d1ce8cbbf70",
-      "result_sha256": "d19049fb30c1e427d830c55fc7f4ae7185d72d5dcb8bdc8ad3c5765202bd69a3"
+    "december-27-merged-host": {
+      "source_commit": "89a62a0874cec59eb9b4bf9674134d754ec6e3a5",
+      "log": "docs/evidence/december-27-merged-host/host-tests.txt",
+      "result": "docs/evidence/december-27-merged-host/result.json",
+      "sha256": "6c3c0f41f705bb53c919075d65a5d8f914ef65e0457805201fec0db36a309957",
+      "result_sha256": "3fc1d9d7178e1dfb0780263c41bc54657954d271d745b36b032210362bd96a4c"
     }
   },
   "proofs": {
     "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/firmware_exit.rs",
       "test": "firmware_exit::tests::map_growth_before_and_after_stale_exit_uses_latest_key_and_bytes"
     },
     "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/firmware_exit.rs",
       "test": "firmware_exit::tests::capacity_malformed_map_and_firmware_failure_never_attempt_exit"
     },
     "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/firmware_exit.rs",
       "test": "firmware_exit::tests::exhaustion_and_nonstale_exit_errors_stop_with_exact_budgets"
     },
     "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/pages.rs",
       "test": "pages::tests::each_retained_allocation_failure_reclaims_exact_predecessors"
     },
     "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::extended_and_unaligned_descriptors_use_returned_stride"
     },
     "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::retained_objects_must_be_disjoint_and_failures_leave_input_unchanged"
     },
     "boot_memory::tests::rejects_capacity_instead_of_truncating": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::rejects_capacity_instead_of_truncating"
     },
     "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "crates/abi/src/boot_memory.rs",
       "test": "boot_memory::tests::initrd_slice_size_bound_is_checked_before_borrowing_and_failure_is_immutable"
     },
     "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/kernel_elf_tests.rs",
       "test": "kernel_elf::tests::valid_image_copies_exact_bytes_and_zeroes_bss_padding_and_holes"
     },
     "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/kernel_elf_tests.rs",
       "test": "kernel_elf::tests::every_truncated_prefix_is_rejected_before_it_can_produce_a_load_plan"
     },
     "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/kernel_elf_tests.rs",
       "test": "kernel_elf::tests::program_table_overflow_overlap_and_capacity_are_rejected"
     },
     "pages::tests::rejected_destination_releases_actual_returned_allocation": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "bootloader/src/pages.rs",
       "test": "pages::tests::rejected_destination_releases_actual_returned_allocation"
     },
     "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/cpu_context.rs",
       "test": "cpu_context::tests::fresh_frame_contains_only_the_declared_token_entry_and_return_state"
     },
     "xstate::tests::rejects_lazy_and_extended_state_modes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/xstate.rs",
       "test": "xstate::tests::rejects_lazy_and_extended_state_modes"
     },
     "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/boot_cpu.rs",
       "test": "boot_cpu::tests::simultaneous_claims_grant_exactly_one_owner"
     },
     "cpu_entry::tests::return_snapshot_requires_every_pointer_retired": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/cpu_entry.rs",
       "test": "cpu_entry::tests::return_snapshot_requires_every_pointer_retired"
     },
     "context_slot::tests::repeated_contexts_never_observe_a_previous_publication": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/context_slot.rs",
       "test": "context_slot::tests::repeated_contexts_never_observe_a_previous_publication"
     },
     "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/irq_schedule_tests.rs",
       "test": "irq_schedule_tests::seeded_irq_delay_nested_failure_exhaustion_cleanup_and_replay"
     },
     "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/execution_state.rs",
       "test": "execution_state::tests::irq_rejects_nested_entry_repeated_rank_and_unmasked_scope"
     },
     "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/execution_state.rs",
       "test": "execution_state::tests::full_rank_capacity_denies_reentry_without_losing_outer_scopes"
     },
     "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/cpu_local_tests.rs",
       "test": "cpu_local::tests::delayed_delivery_after_receive_cancellation_cannot_reuse_stale_waiter"
     },
     "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/execution_state.rs",
       "test": "execution_state::tests::unwind_releases_irq_and_scopes_preserving_interrupted_owner"
     },
     "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ownership_schedule_tests.rs",
       "test": "ownership_schedule_tests::seeded_allocation_copy_and_cancellation_recovery_fails_again"
     },
     "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/frame_grant.rs",
       "test": "frame_grant::tests::denied_buffer_releases_preserve_bitmap_identity_and_every_byte"
     },
     "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ownership_schedule_tests.rs",
       "test": "ownership_schedule_tests::physical_exhaustion_repeats_then_reuses_all_reclaimed_frames"
     },
     "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/frame_grant.rs",
       "test": "frame_grant::tests::device_pin_capacity_is_global_and_cleanup_reuses_every_slot"
     },
     "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/user_copy.rs",
       "test": "user_copy::tests::every_alignment_and_length_covers_exactly_the_original_range"
     },
     "user_copy::tests::later_page_failure_yields_no_transfer_plan": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/user_copy.rs",
       "test": "user_copy::tests::later_page_failure_yields_no_transfer_plan"
     },
     "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/userspace_copy.rs",
       "test": "userspace_copy::tests::copy_failure_returns_no_payload_and_preserves_destination"
     },
     "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/userspace_copy.rs",
       "test": "userspace_copy::tests::kernel_buffer_refuses_exhaustion_without_losing_previous_prefix"
     },
     "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/userspace_copy.rs",
       "test": "userspace_copy::tests::eof_still_checks_permission_and_cleanup_revokes_old_owner"
     },
     "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::first_fit_partial_unmap_and_reuse_preserve_other_pages"
     },
     "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::invalid_foreign_unowned_and_double_unmap_are_atomic"
     },
     "user_heap::tests::exhaustion_and_fragmentation_never_call_backend": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::exhaustion_and_fragmentation_never_call_backend"
     },
     "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/user_heap.rs",
       "test": "user_heap::tests::every_mapping_failure_rolls_back_in_reverse_without_publishing_authority"
     },
     "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::exact_encoding_target_and_owner_registry_are_preserved"
     },
     "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/endpoint.rs",
       "test": "endpoint::tests::exact_handle_owner_tag_generation_and_registry_are_required"
     },
     "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::registry_exhaustion_or_collision_publishes_nothing_and_spends_generation"
     },
     "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/endpoint.rs",
       "test": "endpoint::tests::generation_exhaustion_never_wraps_into_earlier_authority"
     },
     "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/endpoint.rs",
       "test": "endpoint::tests::closing_receive_retires_queue_and_waiter_but_preserves_other_sends"
     },
     "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/process_handle.rs",
       "test": "process_handle::tests::close_reuse_and_owner_cleanup_never_reissue_old_authority"
     },
     "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::successful_child_has_exact_grants_owned_startup_and_explicit_scope"
     },
     "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::invalid_elf_abi_and_authority_reject_before_backend_construction"
     },
     "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::every_private_construction_cutoff_releases_partial_resources_without_moving_streams"
     },
     "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::dropping_unpublished_child_restores_parent_and_reclaims_backend_reservations"
     },
     "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/native_spawn_tests.rs",
       "test": "native_spawn::tests::backend_panic_reclaims_each_partial_reservation_without_moving_streams"
     },
     "stored_program::tests::complete_container_validation_and_name_bounds": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::complete_container_validation_and_name_bounds"
     },
     "stored_program::tests::envelope_and_whole_elf_admission": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::envelope_and_whole_elf_admission"
     },
     "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::table_exhaustion_preserves_every_entry_and_reuse_denies_stale"
     },
     "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stored_program.rs",
       "test": "stored_program::tests::registry_exhaustion_and_bad_image_publish_nothing"
     },
     "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::partial_io_wraparound_and_backpressure_preserve_exact_bytes"
     },
     "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::wrong_owner_registry_kind_rights_and_direction_fail_without_io"
     },
     "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::exhaustion_rolls_back_both_registries_and_never_wraps_identifiers"
     },
     "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::waits_are_exact_one_shot_cancelable_and_recheck_readiness"
     },
     "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/stream.rs",
       "test": "stream::tests::close_while_blocked_retires_wait_and_reuse_never_revives_it"
     },
     "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::crash_storm_preserves_other_group_bytes_and_console_authority"
     },
     "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::invalid_admission_and_reserved_capacity_never_start_or_evict_groups"
     },
     "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::backward_time_and_identifier_exhaustion_preserve_live_authority"
     },
     "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::running_remove_and_backoff_stop_withdraw_discovery_and_cancel_retries"
     },
     "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/supervision.rs",
       "test": "supervision::tests::clean_exit_explicit_stop_and_drop_cancel_without_restart_or_double_cleanup"
     },
     "vfs::tests::vfs_create_write_read_delete": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/vfs.rs",
       "test": "vfs::tests::vfs_create_write_read_delete"
     },
     "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/vfs.rs",
       "test": "vfs::tests::oversized_file_operations_preserve_existing_data_and_namespace"
     },
     "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/vfs.rs",
       "test": "vfs::tests::namespace_quota_denial_preserves_files_and_remove_reclaims_slot"
     },
     "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_tools_tests.rs",
       "test": "file_tools::tests::cancellation_and_drop_at_every_chunk_preserve_namespace_and_bytes"
     },
     "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_tool_command_tests.rs",
       "test": "file_tool_command::tests::exact_limits_failure_cleanup_and_reuse_use_no_temporary_node"
     },
     "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_tool_command_tests.rs",
       "test": "file_tool_command::tests::real_commands_resolve_cwd_and_publish_copy_move_and_each_edit"
     },
     "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_tool_command_tests.rs",
       "test": "file_tool_command::tests::denied_traversals_read_only_names_and_invalid_lines_preserve_the_whole_vfs"
     },
     "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_tools_tests.rs",
       "test": "file_tools::tests::node_exhaustion_and_bad_destinations_preserve_existing_files_and_reclaim"
     },
     "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_tools_tests.rs",
       "test": "file_tools::tests::partial_reader_failure_invalid_count_and_byte_exhaustion_retire_staging"
     },
     "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::successful_flush_is_durable_and_rejections_issue_no_device_commands"
     },
     "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::final_flush_failure_can_mean_old_or_new_media_but_never_acknowledges_success"
     },
     "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::full_volume_and_saturated_counters_keep_the_last_complete_snapshot"
     },
     "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::every_write_and_flush_error_quarantines_without_replaying_dirty_data"
     },
     "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::every_repair_failure_can_be_followed_by_another_failure_without_losing_the_source"
     },
     "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::backup_restore_preserve_exact_generations_and_recovered_snapshot"
     },
     "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::aliases_symlinks_directories_and_fifo_sources_are_refused"
     },
     "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::temporary_name_exhaustion_preserves_other_owners_and_reclaims_own_name"
     },
     "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::process_interruption_at_each_step_recovers_complete_snapshot"
     },
     "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/storage_transfer.rs",
       "test": "storage_transfer::tests::publication_failures_preserve_source_cleanup_and_retry_outcomes"
     },
     "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::concurrent_opens_and_partial_reads_keep_their_own_samples"
     },
     "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::snapshots_are_read_only_and_owned_by_one_process_table"
     },
     "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::exhausted_oversized_or_duplicate_attachment_cannot_replace_a_sample"
     },
     "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/file_snapshot.rs",
       "test": "file_snapshot::tests::authority_close_reuse_and_owner_cleanup_prevent_stale_reads"
     },
     "socket::tests::receive_is_partial_bounded_and_lossless": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/socket.rs",
       "test": "socket::tests::receive_is_partial_bounded_and_lossless"
     },
     "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/socket.rs",
       "test": "socket::tests::malformed_slot_bytes_are_rejected_without_mutating_live_sockets"
     },
     "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/network_schedule_tests.rs",
       "test": "network_transport::network::schedule_tests::seeded_loss_exhaustion_and_reset_leave_no_stream_owner"
     },
     "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/network_schedule_tests.rs",
       "test": "network_transport::network::schedule_tests::seeded_udp_active_tcp_and_accepted_cancellation_recovery_fails_again"
     },
     "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/socket.rs",
       "test": "socket::tests::shutdown_cancels_queued_work_and_owner_exit_reclaims_everything"
     },
     "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset"
     },
     "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::unknown_reset_and_late_zero_do_not_authorize_dma_reuse"
     },
     "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/dma_buffer.rs",
       "test": "dma_buffer::tests::allocation_and_pin_exhaustion_roll_back_only_unpublished_storage"
     },
     "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/network_device.rs",
       "test": "network_device_under_test::completion_tests::power_stop_observes_bounded_reset_and_never_reuses_dma"
     },
     "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/dma_buffer.rs",
       "test": "dma_buffer::tests::drop_after_unknown_reset_retains_pin_identity_and_every_byte"
     },
     "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::all_modes_restore_baseline_and_repeated_changes_keep_first_snapshot"
     },
     "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::invalid_bits_cannot_acquire_or_change_an_owned_mode"
     },
     "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::exclusive_owner_exhaustion_and_stale_release_preserve_live_mode"
     },
     "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/console_interrupt.rs",
       "test": "console_interrupt::tests::repeated_lifecycle_cleanup_cannot_leak_cancellation_between_arms"
     },
     "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/console_mode.rs",
       "test": "console_mode::tests::thousand_cleanup_and_slot_reuse_cycles_preserve_exact_owner"
     },
     "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::three_native_stages_retain_partial_bytes_and_four_parent_endpoint_ceiling"
     },
     "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::unsupported_stage_counts_reject_before_any_resource_admission"
     },
     "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::pair_and_spawn_exhaustion_roll_back_every_boundary"
     },
     "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::parked_pipeline_cancellation_counts_only_two_waits_and_deadline_reclaims"
     },
     "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::running_pipeline_interrupts_before_io_and_with_partial_output_without_hold"
     },
     "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/pipeline_run_tests.rs",
       "test": "pipeline_run::tests::failed_control_poll_reclaims_all_children_files_and_streams"
     },
     "script::tests::sequential_comments_quotes_variables_and_crlf_execute": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::sequential_comments_quotes_variables_and_crlf_execute"
     },
     "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::all_syntax_is_checked_before_any_effect_including_skipped_branches"
     },
     "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::total_step_budget_accepts_exact_limit_then_rejects_one_more_line"
     },
     "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "userspace/shell/src/script.rs",
       "test": "script::tests::storage_short_reads_close_before_execution_and_repeated_runs_reclaim"
     },
     "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/power.rs",
       "test": "power::tests::shutdown_and_reset_issue_once_and_exhaust_without_retry"
     },
     "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/power.rs",
       "test": "power::tests::unknown_chipset_or_invalid_pm_mapping_has_no_power_side_effect"
     },
     "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/storage_tests.rs",
       "test": "storage_under_test::commit_tests::power_drain_seals_mount_and_flushes_without_writing_or_changing_snapshot"
     },
     "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/validation_run.rs",
       "test": "validation_run::tests::actual_child_io_rejects_stale_incomplete_duplicate_and_early_exit_evidence"
     },
     "sdk::tests::export_does_not_overwrite_an_existing_project": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/sdk.rs",
       "test": "sdk::tests::export_does_not_overwrite_an_existing_project"
     },
     "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/evidence_contract.rs",
       "test": "evidence_contract::tests::every_required_proof_rejects_omission_embedding_and_wrong_phase"
     },
     "normal_boot::tests::repetition_budget_is_explicit_and_bounded": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::repetition_budget_is_explicit_and_bounded"
     },
     "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/validation_run.rs",
       "test": "validation_run::tests::failed_and_abandoned_runs_retain_distinct_manifests"
     },
     "programs::tests::every_opened_file_is_closed_on_errors": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/programs.rs",
       "test": "programs::tests::every_opened_file_is_closed_on_errors"
     },
     "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::rdrand_only_is_supported_and_matches_the_maintained_generator"
     },
     "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::stuck_extreme_and_repeated_words_latch_failure_without_partial_output"
     },
     "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::retries_are_bounded_and_transient_exhaustion_can_recover"
     },
     "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::successful_reseed_changes_stream_and_request_limit_has_no_side_effect"
     },
     "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::partial_seed_failure_retires_scratch_and_subword_requests_charge_full_words"
     },
     "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/entropy.rs",
       "test": "entropy::tests::quota_reseed_failure_drops_old_state_and_checks_across_seed_boundaries"
     },
     "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::direct_rgb_and_bgr_writes_preserve_padding_and_tail_canaries"
     },
     "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::rejects_invalid_layouts_and_short_owned_buffers"
     },
     "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::extreme_rectangles_clip_without_overflow_or_outside_writes"
     },
     "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::independent_surfaces_do_not_share_a_backbuffer"
     },
     "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/display/framebuffer.rs",
       "test": "display::framebuffer::tests::buffered_present_overlay_and_restore_have_separate_ownership"
     },
     "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::first_hardware_tick_preserves_every_fallback_boundary"
     },
     "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::polling_and_hardware_interleavings_never_reverse_or_double_count"
     },
     "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::logical_ticks_saturate_through_polling_and_hardware_transition"
     },
     "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/tick_clock.rs",
       "test": "tick_clock::tests::hardware_from_boot_stops_fallback_across_multiple_poll_periods"
     },
     "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::directory_scope_resolves_relative_navigation_and_preserves_root"
     },
     "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::ambiguous_and_noncanonical_paths_are_rejected_before_authority"
     },
     "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::directory_scope_checks_output_length_before_fixed_text_can_truncate"
     },
     "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/path_policy.rs",
       "test": "path_policy::tests::vfs_uses_the_same_creation_policy_without_partial_insertion"
     },
     "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::valid_archive_borrows_exact_binary_bytes_and_finds_named_records"
     },
     "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::declared_count_keeps_trailing_bytes_out_of_iteration"
     },
     "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::every_truncation_and_malformed_later_record_publish_no_prefix"
     },
     "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::count_exhaustion_is_bounded_and_rejection_allows_fresh_admission"
     },
     "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::dropped_partial_iteration_and_repeated_end_leave_borrowed_archive_intact"
     },
     "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::failed_iterator_retires_remaining_work_even_for_wrapping_offsets"
     },
     "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "kernel/src/ramfs.rs",
       "test": "ramfs::tests::malformed_and_exhausted_images_never_yield_out_of_extent_bytes"
     },
     "normal_boot::tests::visible_command_responses_drive_both_network_configurations": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::visible_command_responses_drive_both_network_configurations"
     },
     "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected": {
-      "run": "december-integration-host",
+      "run": "december-27-merged-host",
       "source": "tools/xtask/src/normal_boot.rs",
       "test": "normal_boot::tests::failure_proof_and_debug_trace_output_are_rejected"
+    },
+    "network_device_under_test::completion_tests::dynamic_rx_all_descriptors_retire_together_only_on_reset": {
+      "run": "december-27-merged-host",
+      "source": "kernel/src/network_device.rs",
+      "test": "network_device_under_test::completion_tests::dynamic_rx_all_descriptors_retire_together_only_on_reset"
     }
   },
   "families": [
@@ -1667,13 +1672,14 @@
     {
       "id": "dma",
       "contract": "docs/VIRTIO_PROFILE.md",
-      "guarantee": "Trusted coherent VirtIO ownership retires dynamic TX only after observed terminal reset.",
+      "guarantee": "Trusted coherent VirtIO ownership retires dynamic TX, RX and queue pages only after observed terminal reset.",
       "modes": {
         "success": {
           "status": "evidence",
-          "reason": "Dynamic TX page retires after terminal reset.",
+          "reason": "Dynamic TX and RX pages retire after terminal reset.",
           "proofs": [
-            "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset"
+            "network_device_under_test::completion_tests::dynamic_tx_page_retires_only_after_terminal_reset",
+            "network_device_under_test::completion_tests::dynamic_rx_all_descriptors_retire_together_only_on_reset"
           ]
         },
         "negative": {
@@ -2151,7 +2157,7 @@
     "unsafe": {
       "status": "evidence",
       "document": "docs/F72_UNSAFE_REVIEW.md",
-      "reason": "The integrated source has 723 individually recorded lexical site reviews, including the validation-only integer probe. Historical framebuffer replay sources retain their separate scope. Independent review and hardware qualification remain open."
+      "reason": "The integrated source has 762 individually recorded lexical site reviews, including the validation-only integer probe. Historical framebuffer replay sources retain their separate scope. Independent review and hardware qualification remain open."
     }
   },
   "counterexamples": [
@@ -2295,29 +2301,35 @@
     }
   ],
   "production": {
-    "run": "december-integration-host",
+    "run": "december-27-merged-host",
     "files": {
-      ".cargo/config.toml": "0f3eb03350977db188dd98abcf8f2740abcc149002934b37cf992a4015b19a80",
-      "Cargo.lock": "950f14890a11d5b70195f9c5e98c8a0c6e12ee78239b91c2491aad75775ef23a",
+      ".cargo/config.toml": "1d016db480419fab993b774b671284da5ea2735db1b11186708e23e0efc4f1dd",
+      "Cargo.lock": "9c5cb07c0a2ea55a83e898d5915e7e20bc739938a124cb535d381f8ecaeec642",
       "Cargo.toml": "378752c97dc4d49f63d930b3e1f71b440eb95de6ceaff21320cc35c53a781776",
       "LICENSE": "30a597624c284e96ce3ec86e59f4f0d3cf954ce3731efa4b990eda0a6336341e",
-      "bootloader/Cargo.toml": "9586944b9493431da96c6b1f5dce00ab8815344f537f74f9b8f8f825f149bf48",
+      "bootloader/Cargo.toml": "729e0c108eef4bdcabc4ba6a74180c4402fe39028cd6c60233a6d13dd7bee05c",
       "bootloader/examples/check_kernel.rs": "1e7cf2349336785b24f76eb95026e9e27cd459ce4bd238c7614d5c2b9c2aca73",
+      "bootloader/guest_update.py": "b6a52332025a79d2bb973cfb37af46c756172e9cccab6ba088b3fd2a3ff55b12",
       "bootloader/src/elf.rs": "910270d2b8d86f9139d84896b4bf1436d66c6100c4b7971ccbef043f36905f7b",
+      "bootloader/src/envelope.rs": "80fbb1bcf1c3742177bf65ff01198e7ad1ffc2b466633518cc71f98bd7278a4d",
       "bootloader/src/firmware.rs": "d7e07efe941d730c7af0876c7dc19189c236b1888037276af32a7914cef685b2",
       "bootloader/src/firmware_exit.rs": "dc4a43868c933c5af2b49391a856af9d0155d7d750ba668f5f3b7af3b3561bfa",
-      "bootloader/src/kernel_elf.rs": "07756643118be3dc8a9ee7eb19ef6e9a4f400cf99af8c04bb06ada66ca8ab13c",
-      "bootloader/src/kernel_elf_tests.rs": "b290e5d40e88644c021b03bb63e4e4fd3fa1da1592809e2d37e33571b80d860d",
-      "bootloader/src/lib.rs": "e42fd8fc97bb1aab06f6c817ef702045c1c15478ab8874a3cc6cd32f502ab5db",
-      "bootloader/src/main.rs": "668335f16f4fd00fd53775c3f73403791072361a182d53bebeb87a5103dd249d",
+      "bootloader/src/kernel_elf.rs": "ff09d5baab47893b4ad9e13135b5b063f3980f87f3f93d2933c8b435090edcf6",
+      "bootloader/src/kernel_elf_tests.rs": "4550871b84450cee86dbd010ea7b58bcbbe05cd1b574fc6e75620c7d082c4324",
+      "bootloader/src/lib.rs": "661daa04e36abe66c5876701c8c68f4d385c6af9dc105f1b0fca28f8adafdbf5",
+      "bootloader/src/main.rs": "2fc1d04e2771a80959411295b5c30e5a6c77ae13503387072a83317f779274c6",
       "bootloader/src/pages.rs": "2a6017f84be70e1092e3bd6cd6e0ee06b6abb428f205c298509b0650b1412581",
+      "bootloader/src/selection.rs": "02388ec2272816193b16ad3beedbd4626b40950cc8a67b43c78eefce6699bb0c",
+      "bootloader/src/selection/tests.rs": "c15d4dfb3cee0c284eeb5102d2ff63f9c0d6902957f5cae66759fbc3dadf08aa",
+      "bootloader/src/slots.rs": "4219f3bbb5bd8afaa4f04c0c08d87772996e3c8d355db79e0df8135f269b70f3",
       "bootloader/src/smp.rs": "c1e3b9694b8e70370fe84836c96534a74feda946dae414dc14ffa26630fe6e52",
+      "bootloader/test_guest_update.py": "3698df14c22441f1ff0496b221651df9e6d37130cbbc22c69f0149fc83845503",
       "crates/abi/Cargo.toml": "8f0eac3d5bdc6165fd32aaf449bff26488ca469a0f52300a3c33d0a60264a6f7",
       "crates/abi/src/boot_memory.rs": "80334cdb6f108c72a82b5eae8b136b3113fea5f1b13314378ba915636dffb07c",
-      "crates/abi/src/lib.rs": "70081ef8eef3f79755ce6ac8759f8d96dccafd9dae874c4f5139d92ef3d92d88",
+      "crates/abi/src/lib.rs": "2a8e302d6d590a3df40975269762c81103f324662abea9261e08590f4b4380b9",
       "crates/abi/src/native_spawn.rs": "7166a5bc9828951f85219ebf935eb6741bb1b0031ed48f868326b516b60e875f",
       "crates/abi/tests/boot_info.rs": "270bb1ed51e84c7dfa1796e289dfec49ea97b91347f26a0d38524cd0fb383381",
-      "crates/abi/tests/user_abi.rs": "15fca7fcad0f17de493c9ad70f7145a7c806ba1f9645b35f32c2dcf065e40ad5",
+      "crates/abi/tests/user_abi.rs": "a89740e867a296a611ff888ba8fd00c1506f4f549dca4056fe7ad7962788b2a5",
       "docs/SDK.md": "74cffdca07a47efa34161f8b21f3206187ee563a5a091402c63b03d0dd6993c4",
       "kernel/Cargo.toml": "8ae45b405e1cf0dae10668bd2afc61f580f66c80416b594022d2579c43b912e5",
       "kernel/build.rs": "6241fecabd3af6e05bdef4788518e2f60e73e347768beaa70fd3b2bc536ab4fd",
@@ -2332,20 +2344,20 @@
       "kernel/growth/lfs_util.h": "548d46aa524dc7449e16739286c1a422a52f9de727ff0be0c2ffc5593f5ca981",
       "kernel/growth/smoke.c": "4ad39ffc5e5cc9311beff73cef1acde7ede01367642aaca16eb975a19ff93a75",
       "kernel/linker.ld": "9c396176ee3eb1d571a4a4da8c17cc4461ae3d95ade71366b94808b6de440633",
-      "kernel/src/arch.rs": "62091dce0aca0b41d2eae35ba36182874f90bec99dd4f6e74f4287e52a5d570a",
+      "kernel/src/arch.rs": "4866c6fc18d018214479fba9d16317708bdecd41471bd31380e39eeb9fdef309",
       "kernel/src/boot_cpu.rs": "1a2c7f71b552d630c78129eb42877878ca9c7f7004e8d7354d28ea84327fcaf7",
       "kernel/src/boot_image.rs": "a3d6fed6c590308b90150ea9176d6990919a69dd23602e46cf76a4db095073f0",
       "kernel/src/capability.rs": "f46a615a5d2d45442aa995cc64bc996f5926b54b261bf44d0129152620e9f094",
       "kernel/src/console_interrupt.rs": "61de353a933622ee925156603c4825ffe2e6b63224060a003d26daf193887369",
       "kernel/src/console_interrupt_probe.rs": "12fc4b9befaa3829c5ffbb052377f41e9dc658eedbbde06f2f2ae5a60126bb2b",
-      "kernel/src/console_mode.rs": "eef43b183bc3c835dc5bb5bb7770d2deab83bd369c3ef92c26a7eeed142a90c5",
-      "kernel/src/console_mode_probe.rs": "76f1d7f3efe525c19f5172783d5a66d3a8c398d5caaf40a90600e78fc77f28de",
+      "kernel/src/console_mode.rs": "ee3ac454e9eb119a6874626d742952e1367e0dcca58e890041866625c874312e",
+      "kernel/src/console_mode_probe.rs": "b1716df4a3d5d11cc80cffcd19d7882f970c90893d9be1f5a4b1e59341b600b3",
       "kernel/src/console_text.rs": "3b97cd33caceeea14a70956242b25143ceccf52c2881c3c0ea796422eecc6d34",
       "kernel/src/context_slot.rs": "55bbb509db771eb7edae0fb342c8b938d1b3122db24cb4b2cfe4224f653da58b",
       "kernel/src/cpu.rs": "5d3420dbb81c909d997f6671fa474e35d750403d18854618ec08efb15c606f0f",
       "kernel/src/cpu_context.rs": "410c4f262efda0b9a5cdfa2a49024a0576bf60ab38bca4207ec4c3d0acf856fd",
       "kernel/src/cpu_entry.rs": "1afd1a5318473fc63d7850d8c517742ea8738ba67250fb0f2b25218e7984728a",
-      "kernel/src/cpu_local.rs": "570efabc90fe46f866b61c8b03287e413d4b16611b984e8a1ea0c7de407eb8b2",
+      "kernel/src/cpu_local.rs": "2dfdda7e969b8361d80f5cfcb1f23d220f4a3a97d991906977d5b9bdaa4f1bad",
       "kernel/src/cpu_local_tests.rs": "df19c6eac81ce1c1be68ea5b25fc65c8ce6de8cac890d09c519bba9945bcae5a",
       "kernel/src/cpu_paging.rs": "7b75c0fc98361bf6de403bc44654931cc441be962204e90d5b71fd77b33b6212",
       "kernel/src/device_reset_schedule_tests.rs": "17c606e9559041aaabbaf8dd90507370526eb931688173407439a69b39ae3668",
@@ -2361,19 +2373,19 @@
       "kernel/src/dma_buffer.rs": "819d3b43b69c8af4671a7d9e2b078121319d1c164daae564a3ac7e77081a8bbd",
       "kernel/src/elf.rs": "ce09b81edab59e6de6f2ac5a0e1da1369bc92862e5f39fbd5b76852c1f63f838",
       "kernel/src/endpoint.rs": "7a95f77dca247b22086d57ff32551929c9f13a18d82a3e1fcd78938549e80952",
-      "kernel/src/entropy.rs": "cef9e754e5f6cfcf1b0666ec57a67289a206e65af16cbf2b55bda713346a899f",
+      "kernel/src/entropy.rs": "3283ebee15cb2d3f91b01e31e6df2f4abc6376f226e241aa6a4dbe5af5bcddbf",
       "kernel/src/entry_guard.S": "1ef5697792047979bbad2431bcf19deece6c6d98317972eefab0056e6a827162",
-      "kernel/src/exception.rs": "f26417b584df5088e24817016a379848c77f5b463ea466f497c61824948b2b86",
-      "kernel/src/exception/tests.rs": "bc17ba74dda45f5a263574536ca666a2461620e346b1f57bc05e696ec67fc12a",
+      "kernel/src/exception.rs": "1b11ddfe80b718557432948428a18ffa02c399a262e4758e037d0d997197c141",
+      "kernel/src/exception/tests.rs": "6894a4913200484978f1c25de3e94fd65def0c4aeb38a35747040aa8db42f6e1",
       "kernel/src/execution_state.rs": "e288742a797358af2fdcd16567e5cebe3dfd2472d73548c6cbb9397766b792b1",
-      "kernel/src/file_handle.rs": "ec65719144539c3cd2557090fc97522f80760f76ab65986631a5e8ed9ec5edc1",
+      "kernel/src/file_handle.rs": "716463c4a629637bba2a0a9fc4245b8e8346e58c6269cccead3ffd6613e3a67a",
       "kernel/src/file_snapshot.rs": "06c823a915673b2f89f0dde9e8a46b3c2b8c57892a97e288c6b025487ef5c466",
       "kernel/src/file_tool_command.rs": "d0a0813c88a6f7632f3ed475dcbe09d451ccc52c084e39818e068272b38d8002",
       "kernel/src/file_tool_command_tests.rs": "872c371b28e0c5cf1a435e9fc92f1d35b2111ae423ef53f63bb5923eb8608a5a",
       "kernel/src/file_tool_probe.rs": "27a50cfb6eb09d8d42105aa7642d390e43c23ee0d737208cb1168e2828194f75",
       "kernel/src/file_tools.rs": "b13c844ed687ea029d325b547e338f345007db29e9f1594212113bdff94af0f3",
       "kernel/src/file_tools_tests.rs": "5113c18466cf9a75476ea3b1115107183f8fc1bff034af6138982ee93f802d91",
-      "kernel/src/frame_grant.rs": "51c9ca5fa6c93d4f7fa8cbf8025fd92c4edacdf9a434b22f33588971955b6412",
+      "kernel/src/frame_grant.rs": "9ade9f4cfed7d79d35f4666280f35380efcbb8704e8455d9ac92916dcdff7985",
       "kernel/src/geometry.rs": "2db9a0144e79bb7def669e33bfd4b48f700cf6baf582a80906c68dbb8642f180",
       "kernel/src/growth_provider.rs": "d22de0138e98b36622162db6c222723f57f146b4f37726a7f7bc07480dd0419f",
       "kernel/src/growth_provider_tests.rs": "c7a79a5d636ed8ce7f04e195551e20683ced5b38c14ef45bd0448aaa7886c53b",
@@ -2383,52 +2395,53 @@
       "kernel/src/integer_probe.S": "897df2836e568320f2e5766ad732b8226f3b71fbdc142bb6180841cac54dcf94",
       "kernel/src/integer_probe.rs": "128fdbbc066e00e818472b2e225cccb82c0ed4a5e67f5d3d98a6213ea549d98a",
       "kernel/src/integer_state.rs": "e7c271ad58041509ee3967506401895ecffe50b1b68afc9cc7d166309c365d4b",
-      "kernel/src/interrupt_entry.S": "56141d678c84132716da844b9ddaff0898d73f9b2f705150993f4243087c03e9",
-      "kernel/src/interrupts.rs": "8b77f4e056186d52800f1a3766ad9a7f5c7198ee5cc8703b4f556d2cdac3c933",
+      "kernel/src/interrupt_entry.S": "0c9499b92af5d303a154390f4e51557c66f521434b7a71dbe8fbcf3befd85984",
+      "kernel/src/interrupts.rs": "8af57f9cc05096ae740468bbd869f71ec23c6376a272213ee91bafbc8cf98bf9",
       "kernel/src/ipc.rs": "d886d06089edc9bbdc6ff44e06ce83618badf5dfc6b6d8a397cbd1d78ba46ab1",
-      "kernel/src/ipv6.rs": "3675028d15a0221ee11005f5af61d4f24c92768384e825ed308cb96f55532fdf",
-      "kernel/src/ipv6_error.rs": "ea570bf7c47bb729371c30bf75d320ae739a1307e10883a22424c564719d6b17",
-      "kernel/src/ipv6_neighbor.rs": "d7968a87219ca401230b9fb6cd9614a29092e6f6b8063e3de7047562fb162f06",
+      "kernel/src/ipv6.rs": "35f0b4047223fa5443177977342456fc13909f72d8514140006c9b6a2a39887b",
+      "kernel/src/ipv6_error.rs": "aa54b060466cb11785b1efdbc1deda0a329250167c099e8131cef04197297e45",
+      "kernel/src/ipv6_neighbor.rs": "4ad5492e6b108d840da8cebd817f543819147e354aeb0fec936ccc3bf11a902f",
       "kernel/src/ipv6_neighbor_tests.rs": "f56102d4e5c4b3a9b064ed372b1de3d2c0b9c786e09a360ccb672460bd4c08eb",
-      "kernel/src/ipv6_router.rs": "2134a7d552c038babb22f79d792f5acf17040e135911f9dd72acab80affe59b7",
-      "kernel/src/ipv6_tests.rs": "f95441626721230a151522b3006d35a9d2f6cc0376099cb837921f562ca074ae",
-      "kernel/src/ipv6_udp.rs": "782f30d052c887d5515efcf1ba6d831044f6293052068e264d74926284ec6f3f",
+      "kernel/src/ipv6_router.rs": "aee7492179b115f5770403b87e53d6db78148d98467eb98b1240b6f7e465d784",
+      "kernel/src/ipv6_tests.rs": "46b9077e500a149dbc0fb22fa0db570bf0468ecff9e6084b9bb531a96a205fdf",
+      "kernel/src/ipv6_udp.rs": "99d75a3d24d90b072d5c3d15a496f2c69ddeaf88fc491d40fe45dd7ca887a3bd",
       "kernel/src/irq_schedule_tests.rs": "b6bccc73f64f85514836a742469c7692ed008c78a367bd9214a10f385fe01a7f",
       "kernel/src/jobs.rs": "4fe1fa4914f15aceae65164013401455eeb4c9ea1d86b379b2c111deef756271",
       "kernel/src/jobs_tests.rs": "2920873045f4c064aa0f569b4174e75125c8ffd1c6badf64182dc3e1b9f671c0",
       "kernel/src/latency_budget.rs": "e439cd99aa1d6cd70b4ad5e8770286fcc0f06f26ee34b2b55b34523ac6a6affa",
-      "kernel/src/lib.rs": "246899c548fa9eb7f190ffb46ef069cab1eb344bd85797302e21abae4dfbd183",
-      "kernel/src/main.rs": "fc9158237700ef3081dcfe62294b9b0d511d54e733bfcd20efe38ff0db8a2d71",
-      "kernel/src/memory.rs": "b0546e0b17735d015e6642250e6b2524b3ad708c6170d51d9330a97d53443ac3",
+      "kernel/src/lib.rs": "34b556d643ace52ea240a72b1f5d8cb8ab3e80d3d3dbe9964055b24694ac7efd",
+      "kernel/src/main.rs": "5dfbe729afa7fc21ecfc5c13cfcb2f35457d5268232ddfdf6110a689ed990964",
+      "kernel/src/masked_span.rs": "92ab5b87159db3377a03bbe5ab5884826c9310c3f36d4f2dcb7bb93db0b6de96",
+      "kernel/src/memory.rs": "198dce4f8735bc55b9ec49aae7b7a76b3b031681ab2b027a261c61dce0d397da",
       "kernel/src/memory_report.rs": "2df874349b849d6befe3d17219903c65fcab4b31f24fdbaa9e7d7895ef33a320",
       "kernel/src/native_image.rs": "555e64758dff20df4bedda50366ebbb49db726b998cf4b98a832db43b73c75f3",
-      "kernel/src/native_spawn.rs": "7c5872fef815ac8fe57a66bf09ec32532472e567171b69c7c352daef6803ace4",
+      "kernel/src/native_spawn.rs": "04051ed1bda66aaf8f5284f8166a3ca49d5e684b7eb1d6a5de5b017ff5a6c1fa",
       "kernel/src/native_spawn_probe.rs": "ea2fd435f864b1b9206d904a10b72767cdd0058353f0a52e68edeb2155991a48",
-      "kernel/src/native_spawn_tests.rs": "a3b2d1573fc4079b57f88ff1ba45b676f500d3022254c391bc62507198542bf5",
+      "kernel/src/native_spawn_tests.rs": "f43d62b556031f07509921e3354691017af29afe471a65b40088fe7872c0c054",
       "kernel/src/net.rs": "22f08efa433b3000b3ff2e5ecae5055bd1d8be8c0c4ae822a97b22bb31f11178",
-      "kernel/src/network.rs": "b2585114745768ad93a2c25a560dad0492355c3cd091954d389475ce39220d35",
-      "kernel/src/network_active_tests.rs": "063961ed6bda26e0dc48d77a2b3ff196f7e829b6cf28438a7d0828ef1f5be36a",
-      "kernel/src/network_close_tests.rs": "0671bd0f17db12b96a4519009071325c26dc9378f87a1b28e1cb8fb37a515e6b",
-      "kernel/src/network_device.rs": "426206ea03fd0f6ba7558cc0c80fe07f55a2313abc971968d759aeec47aaf49b",
-      "kernel/src/network_dma.rs": "7388a3fa938517230eea22ef78ff9bc69fc5791ad2368832d855289d33ef8f5b",
-      "kernel/src/network_fairness_tests.rs": "eb00c13ce518520695cf8acd86803db7ffbf052aa0cd31607a84ae7cfb6e67cf",
-      "kernel/src/network_flight_tests.rs": "30464b6bb5d0259727e491739e19c72f21ea8881e81daa757adee41b877efead",
-      "kernel/src/network_ipv6_tests.rs": "1c61f2817aa04903403eec11339c18b9d6856c55d1eff8fd05980b1a48495093",
-      "kernel/src/network_option_tests.rs": "faf6e49b708793167498433bec8b95290b6225c37a3ddef8149355b355807bda",
+      "kernel/src/network.rs": "6a92ecae31a19b672f70809e3ee968d59bac7a8111059bc9b5833b08e593dc97",
+      "kernel/src/network_active_tests.rs": "d4458c25db83affb693119ed8eddabc5449f64b67cd1d0c9a2f19369551a6aae",
+      "kernel/src/network_close_tests.rs": "2d4457a4a3a4ecf760cbb3b281b1857caa20466902fac053103028d86529d8cb",
+      "kernel/src/network_device.rs": "9779bdec58859845a59bc5093f1f8ead2f383233043f89e8f3e879d7d8ac6399",
+      "kernel/src/network_dma.rs": "934be7a702e93738bb20a63f2997d557e1ebec91ba162689a101675c054328b3",
+      "kernel/src/network_fairness_tests.rs": "67b154d78d05a710d1f8f90fd51513c48aa1b6c0802c6656a279c19035e45933",
+      "kernel/src/network_flight_tests.rs": "1cfaa41a27cda82d5243d831f0f1dd3b84aebac263441bbf6cd41dcec7df0031",
+      "kernel/src/network_ipv6_tests.rs": "aeb6b2ed4cca1c835d9f4ba8b92120bbf2d1a8e152358e398ebd6355e5a3e412",
+      "kernel/src/network_option_tests.rs": "e37878cdf687a2b9cd6b3e9498937d545f0a59c9c82fe69f4135dfe5b0a8e5e6",
       "kernel/src/network_owner_schedule_tests.rs": "e5320d34a030d38ec689502aed62ae836e2e67115b2e46bfc3ff05cce942b025",
       "kernel/src/network_persist_tests.rs": "efd5e32db50a520d4eaeb9d72dedb5c3cb35ed647cbd708a278bf320fc8c2f28",
       "kernel/src/network_reassembly_tests.rs": "9096f5610a5c3f4de91444995d143cb3d620ff06ded38d073b3203cc1aedd639",
       "kernel/src/network_schedule_tests.rs": "422eb66cdfe23109974755c35554a4d6ce71d47ce694574d8f510e9aefac096f",
-      "kernel/src/network_tests.rs": "a508cb99dcb57ddeb676c63e9203951e26524b91d796c1075b0b5f8aaa9c1194",
+      "kernel/src/network_tests.rs": "507442ebed313e0e2a62c7cae555d589290286ff289f931c22b00d81e295f4e5",
       "kernel/src/network_timing_tests.rs": "591acc0aeccee3c8a23eedf4d47b6c6d5f579a6693c48aee76d774a9a93fb689",
       "kernel/src/network_transport_tests.rs": "9a774047110ca3a1c079bce6aa5982fc819bc3df20bf7678e5115fab7a1d625c",
       "kernel/src/ownership_schedule_tests.rs": "30c4438b5e72904e42e9f3dd6c0176216ee0931aa48448e53996a8bfc71b64b7",
-      "kernel/src/page_table.rs": "e16b126afd3c2f36c8f353f259dd62641eac209507c382a63adb203880a43d14",
-      "kernel/src/paging.rs": "d9b042bc27285fc95811bcc949c6b58ee9893b21047f98a1bad689f666441f73",
+      "kernel/src/page_table.rs": "a6f614cc145a2f3ae56b05564b49413103114cc28e9a37403b774b68e5aa254f",
+      "kernel/src/paging.rs": "d3a25c18d8333d442e40780bf07dcdb53d5bebd97581e7ac17180845f41568ea",
       "kernel/src/path_policy.rs": "c302f0ccfc5c8221ff24d75773037547fb377871b79fb5f42ddfe08798bc8e48",
-      "kernel/src/performance.rs": "b5e2dbe13ba85193e7b30c18ea4faafcb2e1ba57d8734783c1273d9f4d995576",
+      "kernel/src/performance.rs": "4083446964b373f89af54ab809a4264a37c92e7c8f5b0626e8cd2d3461482482",
       "kernel/src/permanent_dma.rs": "9903427f46f1c5d2a62ec248643b25e636db7986024a6667f23aa170af208d17",
-      "kernel/src/physmem.rs": "6e732d80a1c28cbca1526c17f038ef29e3619f69d070e1dd1c36ba70834bea91",
+      "kernel/src/physmem.rs": "f43c2bd395cb785300756feb6a70957d19e07413bbc6d9d2e406accfa9757d6d",
       "kernel/src/pipeline.rs": "76c0c5179b8c4c242d5d2586107cf05b37d2bbfdf80e2cb11c607fa6dc0ad669",
       "kernel/src/pipeline_redirect.rs": "e0fda295a4b449c59e82adeb6dc11e0c6c1eb7b844c53b62e0ca10eef5bc3179",
       "kernel/src/power.rs": "687d228635c7d8d0d3029991e328f09b89a4f34fe9d1d012a40d02f64e5303e7",
@@ -2437,15 +2450,15 @@
       "kernel/src/protection.rs": "7c6d825681d724e6866811cf5fe6a9b764c3c195760f41cbf4b8ac2054256717",
       "kernel/src/ramfs.rs": "49625c4edbba49ee63dbe2f20822a277e66d6ed3e0ff274ae4606273097a9900",
       "kernel/src/recovery.rs": "7c5257864e0c929692ee7ba5b95583c93bda0ee49a1e40147304f3061f09af5d",
-      "kernel/src/recovery_console.rs": "75db0d5b4a7fb2de23d99c8e7ad870a4552280d72a28fb345a093cdaa655a8e8",
-      "kernel/src/recovery_console_tests.rs": "2e5fa6728128f1d9de026bae4001107c36ae1888a7c8c19d1319b0aeecdcf9f3",
+      "kernel/src/recovery_console.rs": "7e0059a543230c2308dc49cc890bed99ac641fc5a236f5979ae3a794c250fa2a",
+      "kernel/src/recovery_console_tests.rs": "a4ccc584cf5b0acf7897021be7c0e73eebbe97975acbf2d14ebb1b95b4040db5",
       "kernel/src/recovery_schedule_tests.rs": "e264eacff689242d8672eb2dee5b042e015177165270bd9eec5e60afc8e3c53e",
       "kernel/src/request.rs": "d6de719fb3070e239bb0aae8abbe8e80133c308e916cdb50b84020b5b783a25b",
       "kernel/src/restart.rs": "4afe1c2d595955c51d19ea0e194a23767ac27e2e72a34957d2cee4e7793892e9",
       "kernel/src/rtc.rs": "2427baec1715521d04df4aacc1e1f1bd6e2f6c4e8f7b25ec279993109c5eb8a7",
-      "kernel/src/runtime.rs": "76691050c58d0a6f7aec5a9163b666b08bf650314660901d16e873919f3de4c0",
+      "kernel/src/runtime.rs": "1a07ee3a85effa88ab72cbbd0df9f5951e31cc07415845d84c196e31bfac4cf0",
       "kernel/src/rx_queue.rs": "ac8167a11b43b44e67a8c3b886bef585db880f81345c1b6ebeb0efd50e6163d1",
-      "kernel/src/sandbox.rs": "fa99fbee95e8f133ad645debc45676ba03b5709261070e4285d57ad093c102da",
+      "kernel/src/sandbox.rs": "e17368ac8b437c9e7604393c3e7c382b4126e207dc3bbcb31c6bf6392070ae6e",
       "kernel/src/scheduler.rs": "6e0db8663440e6de7a164ee029339f9e88899af6c8b10e1f3a79b778f0be9d87",
       "kernel/src/scoped_cell.rs": "a3e490cd17ae68db45acc80b39f66b2a8abf9047e01fa5a24bbebe2a8444a356",
       "kernel/src/scoped_state_tests.rs": "189bf51feb63ec74803ebcc2ea8122cd6b933e85114f15a512bb08e5e43de5fc",
@@ -2456,50 +2469,50 @@
       "kernel/src/serial_transport.rs": "b8781029c8e741d3375c47145562ee505ed587c2662738601e2d07d021f36f8e",
       "kernel/src/service_console_probe.rs": "f21c58fca9d92bdf31ffa7398e6493ffcd8a8d83ceb9602b4a83a2182531cfdd",
       "kernel/src/service_probe.S": "3f1ea4ab798a4d144810615c3fb8499a0418779ec042ad9485f6a4cbae4aa819",
-      "kernel/src/service_probe.rs": "97af0e50eea25855ee35de422921968c0be39c22f247d2b20470b61d888731b0",
-      "kernel/src/service_process.rs": "6af2ed0f2bfba8814247dd74c8d12b100921a24b4d89a1a8ba45cdd723f29264",
+      "kernel/src/service_probe.rs": "9c5ec22275fc56b38559525c088032896a9c35af69f5c60dc097cc85721c520d",
+      "kernel/src/service_process.rs": "1ca43da282038e06c9d1e05ef02b57e23ebd176c041a1c30b8a6ed8bb4a35b51",
       "kernel/src/session.rs": "22415358c05ff573a52a37f3323f12065a2a270419c46dabf0f0fc2e828c1a3c",
       "kernel/src/session_volume.rs": "aefc1110242f276ea1fd22b980ee71a33ed64afc6f3cbd0346d453e9fd0a16a7",
-      "kernel/src/shell.rs": "0df598a4c2d2a4879d19668f1ba4cd051bb066d16a689b4f97e3fff997271927",
+      "kernel/src/shell.rs": "fc92f5618921d34a11c3f704faa38be987213a714c2e36ecff4a19a1db1c2867",
       "kernel/src/smp.rs": "4def9c55c1d708703947d6628ae54f584a23752bebba2c9e8ca3295bdbce7b44",
       "kernel/src/smp_entry.S": "b4d78cdedd3f2cf648e4098d28ca6cae310c81a073a9717f9d0c6d954ebcbca5",
       "kernel/src/smp_topology.rs": "815cb69c92e97c4398c5fedb998f85ec68b6b9ff93a597caa5336f8f993dd6a1",
-      "kernel/src/socket.rs": "6577af11c07c24ef3d765765fd740264952ec4dc433ffa40b6491e0536bead81",
-      "kernel/src/socket_request_probe.rs": "6fca5c86b07de9019ca473c3e56c73738153689d4c22c162176e4a3d408df42b",
-      "kernel/src/spawn_runtime_probe.S": "f903337c9f6463546fb42b5030a37a3dbc748f86c8a52d83987ebc3da9047fc5",
-      "kernel/src/spawn_runtime_probe.rs": "5a122fb400f902126ee1639237e75e33bb85db911e911a3a240abcee6c60ce6d",
+      "kernel/src/socket.rs": "5a9007ce2115994e1f1bde05d56c2327338a1320997610a08283c821caf392c7",
+      "kernel/src/socket_request_probe.rs": "a39f757f340bd80b15a5b1feccf5ecf14b953527cb0852a8420db746e5de7598",
+      "kernel/src/spawn_runtime_probe.S": "becdb629e41ae224b9531e64120cc1726da5a728bd6baacf1e7b5565919d4dad",
+      "kernel/src/spawn_runtime_probe.rs": "ddfaff6de7b47371e821cf4dfd790517b00ce4a8ca8629342b53d5c0c758d995",
       "kernel/src/stack.rs": "c18a18eb2576c3e004154e216ab6c40545b455f7b0b2ba3954e27870571d4694",
-      "kernel/src/storage.rs": "1264c7a27588e31ce3295b1c967e9957062b66273c2b159e1506e0c24f8b6a47",
+      "kernel/src/storage.rs": "3223b88f2524c3ff2129e789bc4861220de5b4e9d0f8a80c7076d2e0d9f6d3ee",
       "kernel/src/storage_device.rs": "55e22063bf1eb11344428115de41449616764d1d274442b06c31913d410bc8cf",
       "kernel/src/storage_device_tests.rs": "23d251e98477d3d790e6eb9aa15da518676b6f83ca6d0e78933b62c6921093bc",
-      "kernel/src/storage_format.rs": "1fa69b96f82b72123b2d0170707cd729d8f6f68930149c916ec6d1924a10b861",
-      "kernel/src/storage_recovery_tests.rs": "99f8fd95b074405c283e56e8ea469d6f3f77c376a1edbbe8073e3702a28c67ec",
+      "kernel/src/storage_format.rs": "d50d0722e0205cb72939e7e336696e1d57d15266d3e03e1fb6e674bf807bda55",
+      "kernel/src/storage_recovery_tests.rs": "9d26b7155bb782900a6a2d5afee687a2026a74d3fc8ad3bb941f7694db39959d",
       "kernel/src/storage_schedule_tests.rs": "c3b99e13363ded8049b34819a25931dc74c8f75b39d5ecc180a4878051f988b5",
-      "kernel/src/storage_tests.rs": "be2055fa2a12175a63c13943f78e27cbd7c3a0e97f7427f1543c50eb1acd4901",
-      "kernel/src/stored_program.rs": "3fe02d49f4bde2142edda369c2ff86f5681748c3209fe21668f18dda0a9d7666",
-      "kernel/src/stored_program_probe.rs": "a304600b6b21f47301a80a8798300316cf7c73a7deb93cb2c6ca1aed69905d02",
+      "kernel/src/storage_tests.rs": "0646ec8677c02b6c76e14f94615587a6138ce988aebdd8573abd88d308d8cdfe",
+      "kernel/src/stored_program.rs": "a4029ab0de91bc95a9fc83890ec834d6614a1a6b3ee93c8fca8d58f7e846b1b5",
+      "kernel/src/stored_program_probe.rs": "843239ab68d9dac7a831dcdee2916ecd8a3240df2b6e92a47ef7a39b9f7c85d9",
       "kernel/src/stream.rs": "cb836830215f045bf41cdfa6424119e30dfd8f05c660a2dda1086faf5f244276",
       "kernel/src/stream_probe.S": "9e5b0e56aa64763a44fb3bc5aaa7d2667f63ec1b9db85d140ca183abd5206c3c",
-      "kernel/src/stream_probe.rs": "c3d7e1455ba9555706ca9d02f187fe62411fa8eebbfe36feeda8d3d4e464ae04",
+      "kernel/src/stream_probe.rs": "c9917646ea17f7b8d489701bbb89d692fba44e35de50e0548558139ceb3128b5",
       "kernel/src/supervision.rs": "6c8c5e88cccad3d3cb9b861f5d94cc8e8eae1f6914c04731e7a31dfa9f6cd388",
-      "kernel/src/syscall.rs": "aadf960e06252dc2ead20935bdf7de1ecea9c1e01a6e72ff36525fd1465ba554",
+      "kernel/src/syscall.rs": "be9cd4fb13cadf086410a40cb22667c00de8ab86263a19b88f6c0fad8d8dce30",
       "kernel/src/tasks.rs": "2d2f05e0dfe1c5197f3d1083dcd0d532f650f74e75012905aece3866b5e8f2d7",
       "kernel/src/tcp_reassembly.rs": "f8bea10549f8def08b3d3ca300ab1ef5725a42b0a894cc63827cbffdc38bbe88",
-      "kernel/src/tcp_timing.rs": "af1cab9c13a496525293cb9382f6284c569cb7eeb1bd6edc5cfd18aa08dc74f2",
-      "kernel/src/tick_clock.rs": "3e8fb5fddb478ccd4e9c236cf592b62fdc76f13129c33edfdb8a5079c0cd1e00",
+      "kernel/src/tcp_timing.rs": "3f042aab32728fd93657eba6478270bb0db6638132129e703d199cdaeac759c4",
+      "kernel/src/tick_clock.rs": "6bfde5fd253c2c39d7b00a25cecad9f4c50cbc6bdfec3974cee67ffbd7821f73",
       "kernel/src/tx_queue.rs": "fcbcae292d0f30731a00a461d2426dd90d429708d8f1576946c46b716a467fe4",
       "kernel/src/user_copy.rs": "c5adb0e63818be05e359ac41a697998440ad21db99479f143ad044914109e773",
       "kernel/src/user_heap.rs": "e53190109ee6e49f1c6a8878e9c8f0db7b7ac487459e31e379288a462a890738",
-      "kernel/src/userspace.rs": "368b761953128648cdea37fff5dcdd7a446e6a7e23699774e7e326692568e981",
-      "kernel/src/userspace_authority.rs": "ce7377a13a799c176915271d8ab3b4f5d7d36052a888bc185af1865862ace2ff",
-      "kernel/src/userspace_copy.rs": "a51ebaa3f802b9848712e00ba722c2a510e6485215a932a6c7491391d79f2f73",
-      "kernel/src/userspace_entry.rs": "cedd2c7e0375df95db9e33a5412a1c087ea4fc7aefaca7387ed44ae423475070",
-      "kernel/src/userspace_image.rs": "a6503b6108ec5b6ebf9b539263dae1d2a53ac3adf27d67b67c62e54db0c38509",
-      "kernel/src/userspace_lifecycle.rs": "66324051c04931565c0b737b6602137320ab45d0575ca449d104f56be1f7cf9b",
-      "kernel/src/userspace_spawn.rs": "930f47429ea37d098f0b8f32ef15d5c015a7da77998424500a1d866c6dfb8313",
-      "kernel/src/userspace_state.rs": "4e82d3971cbf76e0bf2c777e70107b72694569943f8ae07685269e980748cd74",
-      "kernel/src/userspace_stream.rs": "e5c9c6556d73f6f4ad3a7e6ab3adb5b0271735894fb9c5efe2fb1f5e3e131b6c",
-      "kernel/src/userspace_syscall.rs": "bf65ba0d04baa5b61e0be8d01c6d3c21f1acd0b61672a2563835df17740e393e",
+      "kernel/src/userspace.rs": "108839271d230a8428c14d24335ca878d6fcabe333e8a69d0a8ac09c6b97fb41",
+      "kernel/src/userspace_authority.rs": "b406a2059e3d145a719816e70dc325e11909feeb2beb62dc0c91cb829e2e1d22",
+      "kernel/src/userspace_copy.rs": "47d83a24b304045691df85894b3fea59b14f1ad3429a09925cc821a3ec089787",
+      "kernel/src/userspace_entry.rs": "adc4eb4bd5c4969b165f4972502d8dbebff53831f20333122c36210a9490734b",
+      "kernel/src/userspace_image.rs": "0ac34be9f44fcbea2b067d47c34a0fcbdddf41849f085341c51daa0358edb084",
+      "kernel/src/userspace_lifecycle.rs": "36e21ffe418136652ba0c3f2d975540027e48aec4c26651efa1ecab15ed7ee14",
+      "kernel/src/userspace_spawn.rs": "60b77c98aa4d91f29c2b526e832a109f84ee8217209153a1e433d9ef6c182f46",
+      "kernel/src/userspace_state.rs": "9bcf49f5a079f8a737aff5997ae886f46f66e26fa41db09c6334e71db8fae1ec",
+      "kernel/src/userspace_stream.rs": "cb2bd502b3550685f48c1b40b1a33b725be0390213091c8534fc61247fe670e2",
+      "kernel/src/userspace_syscall.rs": "87dd4a1fabd59bf26054074a3c1fd0a3c93b3c45b2d10f254d8a222f934f7bad",
       "kernel/src/vfs.rs": "a65183fb4abd0442c27b9c8948f2e349c768af61f6f755395e2ab11af3fe86ea",
       "kernel/src/vfs_snapshot.rs": "5b4777fcc216b354edd948a3553fa681da5ccbfbf63723ac6b386b178cdf1b86",
       "kernel/src/virtio_block.rs": "af57d3a575fba9d0e540f44bc57353ec0302e23cbf7d52f07c97425496f414a3",
@@ -2584,64 +2597,67 @@
       "tools/parser-stress/corpus/tcp-unknown-option-valid.bin": "8c422be66d74ef91932c56a431be4012a19990a27080ddcfd32cc307d547a419",
       "tools/parser-stress/corpus/udp-valid.bin": "bcb5ab178431713fc20ed165d36e796b19db20468c71094848b6daaf7b35c373",
       "tools/reference-vm.conf": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
-      "tools/xtask/Cargo.toml": "30e20be0b8e756d53a48b54ede02a30ad5a4b5c8d0f17f531a16062e1bbb14bd",
+      "tools/xtask/Cargo.toml": "df6aaf1d3efc413436ba2a31bac2104cdc82f5cdca4b218628826a22a67de47f",
       "tools/xtask/src/cpu_evidence.rs": "deef13c63cd517ae20555a4900f95697960799065739d10e228e2d6780539363",
-      "tools/xtask/src/dns_fixture.rs": "100ed6b57db9f7207e67db1dc41d53bcc2daa35a81fc9d1ec5fefdf9661d9395",
-      "tools/xtask/src/evidence_contract.rs": "c69e7a7ed9ff5ff96c4479710591bc7b38754196603e5bafe4380750ce881be5",
-      "tools/xtask/src/main.rs": "6664e3035152f697d0595610e5b20f14dc2f9f04e18ff4444cadc824d4a58843",
-      "tools/xtask/src/normal_boot.rs": "e3382222168af46ab8d9c0c6ba55986d6d711ffe43a7fc0abfa373411fad1568",
-      "tools/xtask/src/programs.rs": "86dd2e27d5cefc2772d2d86fc2b6c74dc2fc022c043a041460987d2f9e4c3d7e",
+      "tools/xtask/src/dns_fixture.rs": "ea2bab227c0209d2e62b4d0c9a2eaeabfbb6a876bd5fbbfa298c988d88886d2b",
+      "tools/xtask/src/evidence_contract.rs": "bef6d0aa55cbc54c665bdaa7a4679059cf0deaadac81c42b969c2fd42c5b4868",
+      "tools/xtask/src/main.rs": "fac08c9bb0496cd3db82f838f59a01ec160fcf49c36afb909d6c41753a8672c8",
+      "tools/xtask/src/normal_boot.rs": "f0c81f69a99ad3f49815a90054d86360e941579ec5d8b4e1c37f6d80fc71e713",
+      "tools/xtask/src/programs.rs": "1e0a4c7b78330ded837f8fc4b7c58698d2481cee1c0b33aaf0a6ebb891a2bf2a",
       "tools/xtask/src/recovery_boot.rs": "0aa71d155e6f7eebec7fbce0fd16fd6cf801832e27eb022cb354f4395e0e6b09",
       "tools/xtask/src/recovery_failures.rs": "c3d1cbf1eb6b99c58b6ecfd2aa00c03f55f60b7198eb069870619b085277b039",
       "tools/xtask/src/reference_vm.rs": "487d85eb218d78d2ad5b2c042e485a3d7100cd963575eda45389b962ec3ec1bc",
       "tools/xtask/src/sdk.rs": "f4d5b86857b6dbb63d54b3b0aff281cc4be55b198127e51cef0f879618b63a17",
-      "tools/xtask/src/storage_import.rs": "b53d8927694fc8e3d94fe9ee219d5285bc2436e5d064d3a37d9904782725cc83",
-      "tools/xtask/src/storage_import_tests.rs": "57cf4294a3c2a4f76990292661570f6d7b4270461d4f56a86d90823d6a59ed61",
-      "tools/xtask/src/storage_manifest.rs": "e2749d1a3af573e3235b5e349afab5bddb3395517ea6fd5de85037a74fbf0fed",
-      "tools/xtask/src/storage_selection.rs": "814909626a4a9b904e8e40b0b88dc2655893cac9478ab769e58dfa131e2c2e6a",
-      "tools/xtask/src/storage_transfer.rs": "da369144cb1b7f12a3da5c478e44df5da9f1f462b8b75b8e3499158864384c29",
+      "tools/xtask/src/storage_conversion.rs": "1559a3c86adb93b1327c0e360369d585c0cb0101af05c91bc0e1021e48e5eeb2",
+      "tools/xtask/src/storage_import.rs": "f2c3039da1f282354c00a4cc4b47fc90470a9db414dc1f57abd8c2c572544116",
+      "tools/xtask/src/storage_import_tests.rs": "5984df595ade353d27db0771db42166484becf91439e07b97e938e44aae6d50e",
+      "tools/xtask/src/storage_manifest.rs": "742383552bc8c5dab77c69249744065b2e9349f7a3c5bdc29dd4359a3570c235",
+      "tools/xtask/src/storage_selection.rs": "536402bdde1fef5c2c882ed45acd0f93432ae058386131211c366f2e0b3c9da9",
+      "tools/xtask/src/storage_transfer.rs": "cb90f8bb9b09607d50090e28661c262229d527b34ac23d1c805bc42ffbe2e34b",
       "tools/xtask/src/tcp_owner_capture.rs": "6a3ff5dbad29c1c0b1403c21226cbd23640e29e82ee553622dc6c13cade92d56",
       "tools/xtask/src/tcp_owner_probe.rs": "ee8bf1557e3c7c85a00be6594af1fc0e5b8af892632967867b2f4e42b7da3bdf",
-      "tools/xtask/src/update.rs": "1a92b476d2cc1f87acf3eb32ac5c3ac6c47b6023cc30994b3b989cfe58f6a160",
-      "tools/xtask/src/update_crash_tests.rs": "b54bcd227ccbc0fedbb1b797154557de88a3bd3aea4a7d4ef775ce0e5ad4581d",
+      "tools/xtask/src/update.rs": "206f3865fc0d99feead3a1add503963fac1d8f67066921e824ac08818429a462",
+      "tools/xtask/src/update_crash_tests.rs": "8fc1c0938f0085fcc8944099b475872d39b6eb80ac54fc77533f9a3a3c5c72ba",
+      "tools/xtask/src/update_esp.rs": "15aa7f8147d249a04bedb0a103faaa50461f9ca4d810de9a6f2ccd8a0e3be2f1",
       "tools/xtask/src/update_fixtures.rs": "c1daf148d355146e798e80dfd345a21f310a2eadb57b953d3327eb859e166671",
-      "tools/xtask/src/update_tests.rs": "ef49678fe40ed639894285e7cb71225907cb365fa824731ef3c04af2c97c3d7d",
+      "tools/xtask/src/update_tests.rs": "e737f4f02169131625314c3c1406d0966aa08fc6cb35bea0e3da1e9e7793c09f",
       "tools/xtask/src/update_threshold_tests.rs": "b3bd8dac0e9c1876fde1cfd83109a4d9c1232cc6c8a88543a445c410acefa451",
       "tools/xtask/src/validation_run.rs": "c384be90814925e5ab776d98e0f42e31146b81d89e143cacc254c7769c1ba2b4",
       "tools/xtask/tests/fixtures/network.log": "7db90649784d407109c8e4495d607a018b088ec9a6e1656a2dd1d5185f6b9ddd",
       "tools/xtask/tests/fixtures/validation-challenge-prefix.txt": "c9b9475f6f84e60559fe5f612473a7057a00b6a93ff441bdaaed1d4203e0801e",
       "tools/xtask/tests/fixtures/validation-partial-lifecycle.txt": "862cfc13d7dfae1282a82f85aaa38b9fe0c29f09b30f56ce68339f27db202797",
-      "tools/xtask/tests/fixtures/validation.log": "834cf6985613ea8de6e38b25e746a8d904dd66dd37997f8f65d72edfe2e59e8f",
+      "tools/xtask/tests/fixtures/validation.log": "3d845e5588aa8440501b1424547f5c2017c747f40a6ee10b44e2c4d39b4f4031",
       "tools/xtask/tests/fixtures/without-http.log": "04ffc230f4e079f09a55bc89ea6cd3629bea1162aed122693981645dc2bf635b",
       "userspace/init/Cargo.toml": "e76f1bc0e0c650080b028333d9a78fb60fa359b8e8e97a68d7407618a71ff17a",
       "userspace/init/build.rs": "e6bc6594de4f6a3a7b7331c445bd6f990b9e010514180efd405853b49d53add9",
       "userspace/init/linker.ld": "85b881a8681156c2ce3f13155b2e98e8c0c867b2044b81b165dd2a9164dc6731",
       "userspace/init/src/main.rs": "9c123a05f6a4587b9cf7df491260d426d5073a1b09ae0c12c2242f4a57dd346e",
       "userspace/programs/common.rs": "13ec5d0616869739490f75ccc508ef5d1d80f472eebd912521324ccca060ced6",
+      "userspace/programs/dns6.rs": "b98ec2263a3355e7b2d2ea2921fdefa4a75a6a1e848d3a4a6bedc76db980dac3",
       "userspace/programs/head.rs": "25d1d0e8036ae675fab652c1d2725783e7da8c50af57f553793c644c59d68d26",
       "userspace/programs/hex.rs": "1adcfe7a205762c9ba71ac781ae10eb2cfdd80d2118d61f0f841d3b29ec53148",
-      "userspace/programs/pipe.rs": "66432b983bfce275cbf8aa38bfd44256cb3d6dbb60ef567fbaf9f033fda6ca3f",
+      "userspace/programs/pipe.rs": "09c1e185354c80a4b589f230cb7297cef53dca80e11fd7fd470bf3b8353ce093",
       "userspace/programs/pipe_io.rs": "b317c567294290c169fdf4419ca9beed0c6666291ba7181d521b12ca2271576e",
       "userspace/programs/wc.rs": "31ede604a90f4b907399510121e67d062ade008ca426d87fd95819eb781f0536",
       "userspace/runtime/Cargo.toml": "23aee9f6f40b9737a4a3447d1942dc5631f571c6024f60a4929a8630b3c8032f",
-      "userspace/runtime/src/lib.rs": "0ccf092bdd5c4137af6185391e317f5f4fb4d6b9c495fad0797c130ab74ba913",
+      "userspace/runtime/src/lib.rs": "e9f5ce758222b78c935f5289d9b80c93ec84261e2d858999b37d84362d6e64e5",
       "userspace/shell/Cargo.toml": "eb300ceaf15f7688e8c5ad90ef656b820cbd40af25428a9d14ae9bf2d47b7c18",
       "userspace/shell/build.rs": "aa1f09d0ebb535abf8b7ca3276671967e61e20d5974489b0f24f1d12f8b06110",
       "userspace/shell/linker.ld": "4f79af993e45f2e64dca96186c9b10df97b144125f440b7fa40a05c79288a8e4",
       "userspace/shell/src/diagnostics.rs": "240566c4746e070c2794f95a7745b8a11f2397b8203afc30191a7e684583b727",
-      "userspace/shell/src/dns.rs": "a3d92f3eedf547abaccd80c90ce1c1c087e734e2ff7b593b7e22ad27a297c34a",
+      "userspace/shell/src/dns.rs": "9b9d2e82adb770328ba9bec2f4be8598a65be40d6263946f82277083b4134264",
       "userspace/shell/src/dns_tests.rs": "34e99dd9fdcdaf214daf50d0a7495658d76b037ea2a7504613633efdde2e818f",
       "userspace/shell/src/editor.rs": "5cd0f95fa7a749544ff40c7683572751071671c95c6cebda480289071b1f534e",
       "userspace/shell/src/file_quota_probe.rs": "6519bba21cb8f4618e98f2de2c652bd0c3c9413192cd26007a7ad611e4d8eecd",
       "userspace/shell/src/lib.rs": "e6db3cf6fd9b089522a9d36074f5fef7de22a52b9083eb8fe10ef41a330730a9",
-      "userspace/shell/src/main.rs": "fc954ec31e4c9cc1ace17b7ffee38826dbfb43975546b8aa73ac56ec64207183",
-      "userspace/shell/src/parser.rs": "62d3eb0580ffd41a6ff9df1411d22dd7c1ee243e71789cdd26e5461a37f31d69",
+      "userspace/shell/src/main.rs": "13154f83568b7aa239455963e4a9c73bd1fc34372f0b2d837b091e7eb7ef80cd",
+      "userspace/shell/src/parser.rs": "b49d5a2067a31ae1b45f4b0db3a1cfb119f25f0761e7cde03dab5b5d0e5df791",
       "userspace/shell/src/perf.rs": "f77b0e5df27680ea36b10d7f3b634a385244a4b2f5cbcb33e3d03ebfcea276e1",
-      "userspace/shell/src/pipeline.rs": "30e8cb4a0ba8a616bb5d774f5782522407dd936af241aa4ff793dfbca80ad985",
-      "userspace/shell/src/pipeline_native.rs": "ecdb237d1598e22c4221d133c3686343d2d58174042ce12020997e3778202c2b",
-      "userspace/shell/src/pipeline_run.rs": "d98eeeb45d89b6100f4d337f0377b5c7e512bf9c382e7aac97d6688a33c42e9c",
-      "userspace/shell/src/pipeline_run_tests.rs": "dc7ab1bb613ed0f7f43de17e23ac29d82e414a5e8bb89af3aae1d6af5cca971e",
-      "userspace/shell/src/script.rs": "b3f715fefeef59a54ee34b620eadc0634ae521be1a104c9793a80d4992ee2684",
+      "userspace/shell/src/pipeline.rs": "b5071a40665a1a7c2b6e6cd9f4069bae46bdea29d64712c7e90b967c62ea3c12",
+      "userspace/shell/src/pipeline_native.rs": "d4602e0ed53c1b9078db8565afbcd51d9599acc1bb26c8630e61290bbaf1fd0c",
+      "userspace/shell/src/pipeline_run.rs": "fe931e5fd5e676247b1d99f610d08522107edd618865057b197fdf0090b5ed03",
+      "userspace/shell/src/pipeline_run_tests.rs": "54035aceac44ba9cedd0e6726b744fdbdecbc48698eaa1b9956ab394d8830811",
+      "userspace/shell/src/script.rs": "1c7adfa80556f5740876bada94a6b07544b218bce251f5bdd78b995c9dfcb6eb",
       "userspace/shell/src/storage_status.rs": "2e98faadcf49e3558c69e4ec34fbc35475086758befdebc90bd314e013a3125a",
       "userspace/shell/src/traps.rs": "d3253391081852cb6481ab67cbe8945ebecf87214908edb656d48c9815a4db72"
     }

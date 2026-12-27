@@ -5,6 +5,75 @@ allocation, with host/parser and live zero-budget evidence. The dated sections
 below retain exact commits, passing gates and the four strict CPU/IRET failures.
 Earlier entries retain their original scope and dates.
 
+## December 27 EA–EK merged host qualification
+
+Ten engineering branches are merged on the local branch
+`roadmap/codex-2026-12-27`. All results below are for clean `89a62a08` on macOS
+arm64 with Rust 1.97.0. **This revision has never booted.** The host has no QEMU,
+OVMF or mtools, so every guest claim for this work is pending.
+
+| Branch | Merged scope |
+| --- | --- |
+| EA storage | v3-to-v4 migration, full-volume serial transfer, offline upgrade and extraction |
+| EB TCP | Active retransmission, MSS, fast retransmit, TIME-WAIT and requirement traceability |
+| EC IPv6 | UDP6 sockets, `dns6`, RDNSS, neighbor and prefix lifecycle |
+| ED memory | Dynamic RX and queue ownership, supervisor permission transactions |
+| EF interrupts | IRET frame validation, latency spans and budget rejection |
+| EG jobs | Two background pipelines, foreground delegation, session recovery |
+| EH updates | Update metadata roles, ESP export and A/B loader selection |
+| EI authority | Deny-by-default profiles, delegation, storage and egress budgets |
+| EJ qualification | Resumable boot, lifecycle, pressure, 24-hour and 72-hour workloads |
+| EK release | Release audit, dependency inventory and console release profile |
+
+### Host results
+
+| Check | Result |
+| --- | --- |
+| Rust workspace, including doctests | 1,195 passed, 0 failed |
+| [Retained locked suites](evidence/december-27-merged-host/result.json) | 1,172 passed across the ABI, bootloader, kernel, shell and xtask, [full output](evidence/december-27-merged-host/host-tests.txt) |
+| Python tooling suite | 527 passed |
+| Growth import and provider features | 9 and 16 passed |
+| Parser-stress tests | 19 passed |
+| Parser stress, 100,000 iterations | Passed for seeds 0, 0x47454e4f53 and 0x47454e53 |
+| Coverage fuzz, 10,000 runs, seed 47454 | ELF and handle targets passed with required growth |
+| Formatting, Clippy for shipped targets, release `cargo check` | Passed |
+| Documentation, release, TCP matrix, unsafe and ownership checks | Passed; 762 unsafe sites reviewed in 270 files |
+| [F7.2 guarantee map](F72_GUARANTEES.json) | Consistent; 146 references resolve to the retained suites |
+| `tools/test_pure_rust.py` | **Failed at setup.** Miri is not installed, so none of its checks ran |
+
+On the first host run the guarantee map failed because it still pinned the
+December 10 sources. It was then bound to a new retained run of `89a62a08`.
+Two Clippy failures in test-only code predate this work and remain: the runtime's
+`items_after_test_module` and the bootloader host test at `smp.rs:238`.
+`tools/ownership_model/Cargo.lock` also still fails locked resolution.
+
+### Pending guest commands
+
+None of these has run on the merged revision.
+
+| Area | Commands |
+| --- | --- |
+| Full system | `cargo xtask test` |
+| Storage | `cargo xtask test-recovery-transfer`; `python3 tools/test_recovery_transfer.py --case large --timeout 3600`; `python3 tools/test_recovery_transfer.py --case upgrade`; `python3 tools/test_storage_selection.py` |
+| Memory and devices | `cargo xtask test-memory`; `cargo xtask test-protections`; `cargo xtask test-virtio`; `cargo xtask test-power`; `python3 tools/test_fault_containment.py`, also with `--cpu-backend kvm` |
+| Console and jobs | `cargo xtask test-pipelines`; `cargo xtask test-console-modes`; `cargo xtask test-console-workflow`; `cargo xtask test-scripting`; `cargo xtask test-session-recovery` |
+| Network and authority | `cargo xtask test-network`; `cargo xtask test-release`; `python3 tools/test_irq_cancellation.py` |
+| Interrupt latency | `python3 tools/test_irq_context.py`; `python3 tools/perf_console.py --output build/span-observe --samples 3`; the same with `--span-limit-tsc 1`, which must be rejected; then with the accepted limit |
+| Updates and release | `cargo xtask build-release && python3 bootloader/guest_update.py`; `python3 tools/release_boot.py`; `cargo xtask test-protections && python3 tools/release_protection.py` |
+| Long qualification | `cargo xtask qualify acceptance build/candidate`; `boots build/boots`; `lifecycle`, also with `--faults`; `pressure --seconds 86400`; `mixed24 build/mixed24`; `mixed72 build/mixed72`; `reproduce build/compare-image --image` |
+
+### Known risks
+
+- The recovery buffer adds 2,117,632 static bytes.
+- The first v3-to-v4 migration adds two publications. An image written by mixed
+  versions can expose stale data to an old reader until it is migrated.
+- The normal shell has 92 executable bytes left in its budget.
+- A CPU without a random source keeps predictable ISNs and protocol identifiers.
+- Storage budgets last for a process lifetime, not across restarts.
+- The update loader checks hashes, not signatures, and trusts the ESP owner.
+- Interrupt spans are upper bounds because they enclose some enabled execution.
+- Default UEFI builds remain nondeterministic.
+
 ## December 10 local integration
 
 The integration merge `dfef4aba` combines roadmap commit `2a7ad0ea` with
