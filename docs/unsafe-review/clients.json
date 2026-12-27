@@ -3042,7 +3042,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1211,
+    "line": 1212,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3060,7 +3060,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1409,
+    "line": 1410,
     "column": 33,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -3081,7 +3081,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1446,
+    "line": 1447,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3102,7 +3102,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1547,
+    "line": 1548,
     "column": 28,
     "kind": "unsafe_block",
     "sha256": "39c056ef7070ba2f230ba0ac7fe376b13f5a8a3702de3716e6649a98a61aef9b",
@@ -3123,7 +3123,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1627,
+    "line": 1628,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "1ef1736fd577dcaf2bef291493115e0c4b5e6b418504ed9c90d5e63318541fbd",
@@ -3144,7 +3144,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1639,
+    "line": 1640,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3165,7 +3165,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1698,
+    "line": 1699,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
@@ -3185,7 +3185,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1699,
+    "line": 1700,
     "column": 14,
     "kind": "unsafe_block",
     "sha256": "d5debf7dab1dd25435ff74e46e0da8009d989ddd7bf4e0db4f54e55cf1159454",
@@ -3206,7 +3206,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1734,
+    "line": 1735,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3227,7 +3227,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1754,
+    "line": 1755,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
@@ -3247,7 +3247,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1760,
+    "line": 1761,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3268,7 +3268,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1837,
+    "line": 1838,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "229939fce7355052cceb17694cf3dcf6159609eb21a7a70e110584b07679302c",
@@ -3288,7 +3288,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1843,
+    "line": 1844,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "8c6f4e15450f8ab3d54cfd0a7cf877a3c4aee5edd21ba6e73ab9f825897f498f",
@@ -3309,7 +3309,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1889,
+    "line": 1890,
     "column": 46,
     "kind": "unsafe_block",
     "sha256": "9b0faf22487e9f78f57c688516ae0edc0637af65bae4e8463d90be5a9d119913",
@@ -3330,7 +3330,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1917,
+    "line": 1918,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "14994e6c69879bdd1727e45e95a2ca766d52a69aa793d49314f18cdee0f9fae9",
@@ -3351,7 +3351,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1918,
+    "line": 1919,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "584b9827d3733dc78eafaffbd26855a79f135ebbd2e283b39f6989332a491eec",
@@ -3372,7 +3372,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 1994,
+    "line": 1995,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3393,7 +3393,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2044,
+    "line": 2045,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3414,7 +3414,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2091,
+    "line": 2092,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -3435,7 +3435,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2116,
+    "line": 2117,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3456,7 +3456,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2150,
+    "line": 2151,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
@@ -3477,7 +3477,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2176,
+    "line": 2177,
     "column": 16,
     "kind": "unsafe_block",
     "sha256": "652d957c69800dbcfcaf92653b694705b5499538c15a13e98edd5120628f4b60",
@@ -3498,7 +3498,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2306,
+    "line": 2307,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3519,7 +3519,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2330,
+    "line": 2331,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "adfe84fd63799b0eaac409d6b94b535efba0aef3233e2943b4c8777b0cf9243a",
@@ -3540,7 +3540,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2374,
+    "line": 2375,
     "column": 22,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3561,7 +3561,7 @@
   },
   {
     "path": "userspace/shell/src/main.rs",
-    "line": 2442,
+    "line": 2443,
     "column": 18,
     "kind": "unsafe_block",
     "sha256": "d4c4212dbf442d7b85664ce88d3b7540ee3bc07120f9e76c44e234af0062043c",
@@ -3879,7 +3879,7 @@
     ],
     "disposition": "reviewed",
     "path": "userspace/shell/src/main.rs",
-    "line": 1730,
+    "line": 1731,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "19aa43d30fb75f12b4fa705f24bfd576e7ec5b04fbe970cc6cc6d32b205897ec"

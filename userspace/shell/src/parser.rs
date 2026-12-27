@@ -424,12 +424,18 @@ pub enum Batch {
 }
 
 pub fn job_batch(line: &[u8]) -> Option<Batch> {
-    match line {
-        b"pause all" => Some(Batch::Pause),
-        b"resume all" => Some(Batch::Resume),
-        b"stop all" => Some(Batch::Stop),
-        b"reap" => Some(Batch::Reap),
-        _ => None,
+    // A byte-string pattern compiles to one compare and branch per byte. Shared
+    // slice equality keeps command words inside the fixed executable budget.
+    if line == b"pause all" {
+        Some(Batch::Pause)
+    } else if line == b"resume all" {
+        Some(Batch::Resume)
+    } else if line == b"stop all" {
+        Some(Batch::Stop)
+    } else if line == b"reap" {
+        Some(Batch::Reap)
+    } else {
+        None
     }
 }
 

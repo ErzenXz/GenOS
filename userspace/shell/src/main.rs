@@ -1065,10 +1065,10 @@ fn execute(
         let _ = runtime::console_write(console, &prompt[..3 + copy], runtime::CONSOLE_LINE_PROMPT);
     }
     #[cfg(not(feature = "validation-boot"))]
-    match line.trim_ascii() {
-        input if parser::job_batch(input).is_some() => {
+    {
+        let input = line.trim_ascii();
+        if let Some(batch) = parser::job_batch(input) {
             use parser::Batch;
-            let batch = parser::job_batch(input).unwrap();
             // SAFETY: copy the shell-owned table so no reference overlaps a
             // successful reap that clears a slot. This shell is single threaded.
             let snapshot = unsafe { DATA.jobs };
@@ -1123,12 +1123,12 @@ fn execute(
             editor.clear_line();
             return;
         }
-        b"space" => {
+        if input == b"space" {
             print_file(console, b"/SPACE.STATUS");
             editor.clear_line();
             return;
         }
-        input if input.starts_with(b"inspect ") => {
+        if input.starts_with(b"inspect ") {
             if let Some(id) = parse_u64(&input[8..]).filter(|id| *id != 0) {
                 list_jobs(console, Some(id));
             } else {
@@ -1141,21 +1141,21 @@ fn execute(
             editor.clear_line();
             return;
         }
-        b"history" => {
+        if input == b"history" {
             for entry in editor.history() {
                 let _ = runtime::console_write(console, entry, runtime::CONSOLE_LINE_OUTPUT);
             }
             editor.clear_line();
             return;
         }
-        b"history clear" => {
+        if input == b"history clear" {
             editor.clear_history();
             editor.clear_line();
             let _ =
                 runtime::console_write(console, b"history cleared", runtime::CONSOLE_LINE_STATUS);
             return;
         }
-        b"status" | b"uptime" => {
+        if input == b"status" || input == b"uptime" {
             if let Some(seconds) = runtime::uptime_seconds() {
                 write_job_result(
                     console,
@@ -1170,7 +1170,7 @@ fn execute(
                     runtime::CONSOLE_LINE_ERROR,
                 );
             }
-            if line.trim_ascii() == b"status" {
+            if input == b"status" {
                 print_working_directory(console);
                 print_file(console, b"/STORAGE.STATUS");
                 print_file(console, b"/SPACE.STATUS");
@@ -1182,15 +1182,16 @@ fn execute(
             editor.clear_line();
             return;
         }
-        _ => {}
     }
     #[cfg(not(feature = "validation-boot"))]
     if line == b"perf" || line == b"perfping" || line == b"perfstream" {
         let mut io = PerfIo(console);
-        let succeeded = match line {
-            b"perfping" => perf::run_ping(&mut io),
-            b"perfstream" => perf::run_stream(&mut io),
-            _ => perf::run(&mut io),
+        let succeeded = if line == b"perfping" {
+            perf::run_ping(&mut io)
+        } else if line == b"perfstream" {
+            perf::run_stream(&mut io)
+        } else {
+            perf::run(&mut io)
         };
         perf::Io::mark(
             &mut io,
@@ -1210,10 +1211,10 @@ fn execute(
         // network copy-out admits this page, but not user stack buffers.
         let buffer = unsafe { &mut *addr_of_mut!(DATA.file_buffer) };
         let mut io = PerfNetIo { console, buffer };
-        let succeeded = match line {
-            b"perfudp" => perf::run_protocol(&mut io, false),
-            b"perftcp" => perf::run_protocol(&mut io, true),
-            _ => perf::run_network(&mut io),
+        let succeeded = if line == b"perfnet" {
+            perf::run_network(&mut io)
+        } else {
+            perf::run_protocol(&mut io, line == b"perftcp")
         };
         perf::NetIo::mark(
             &mut io,

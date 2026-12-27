@@ -309,110 +309,108 @@ pub(super) fn control(
     let error = |message: &[u8]| {
         let _ = runtime::console_write(console, message, runtime::CONSOLE_LINE_ERROR);
     };
-    match verb {
-        b"bg" => {
-            let Ok(plan) = pipeline::parse(args) else {
-                error(b"usage: bg PIPELINE > FILE");
-                return true;
-            };
-            let required = runtime::FEATURE_STREAMS
-                | runtime::FEATURE_PIPELINES
-                | runtime::FEATURE_CONSOLE_INTERRUPT
-                | runtime::FEATURE_TIMED_INPUT
-                | runtime::FEATURE_FOREGROUND
-                | runtime::FEATURE_PROCESS_PAUSE;
-            if runtime::check_compatibility(
-                runtime::ABI_VERSION,
-                runtime::IMAGE_LAYOUT_VERSION,
-                required,
-            ) != 0
-            {
-                error(b"background pipelines unavailable");
-                return true;
-            }
-            match background.launch(&plan) {
-                Ok(id) => number(console, b"started pipeline ", id as usize),
-                Err(LaunchError::Busy) => error(b"pipeline slot full; use jobs then fg or cancel"),
-                Err(LaunchError::RedirectRequired) => error(b"usage: bg PIPELINE > FILE"),
-                Err(LaunchError::Exhausted) => error(b"pipeline resources unavailable"),
-                Err(LaunchError::Failed(report)) => display(console, report),
-            }
+    if verb == b"bg" {
+        let Ok(plan) = pipeline::parse(args) else {
+            error(b"usage: bg PIPELINE > FILE");
+            return true;
+        };
+        let required = runtime::FEATURE_STREAMS
+            | runtime::FEATURE_PIPELINES
+            | runtime::FEATURE_CONSOLE_INTERRUPT
+            | runtime::FEATURE_TIMED_INPUT
+            | runtime::FEATURE_FOREGROUND
+            | runtime::FEATURE_PROCESS_PAUSE;
+        if runtime::check_compatibility(
+            runtime::ABI_VERSION,
+            runtime::IMAGE_LAYOUT_VERSION,
+            required,
+        ) != 0
+        {
+            error(b"background pipelines unavailable");
+            return true;
         }
-        b"jobs" if args.is_empty() => {
-            let mut any = false;
-            for (id, report, paused) in background.records() {
-                any = true;
-                if let Some(report) = report {
-                    number(console, b"finished pipeline ", id as usize);
-                    display(console, *report);
-                } else {
-                    number(
-                        console,
-                        if paused {
-                            b"paused pipeline "
-                        } else {
-                            b"running pipeline "
-                        },
-                        id as usize,
-                    );
-                }
-            }
-            if !any {
-                let _ =
-                    runtime::console_write(console, b"no pipelines", runtime::CONSOLE_LINE_STATUS);
-            }
+        match background.launch(&plan) {
+            Ok(id) => number(console, b"started pipeline ", id as usize),
+            Err(LaunchError::Busy) => error(b"pipeline slot full; use jobs then fg or cancel"),
+            Err(LaunchError::RedirectRequired) => error(b"usage: bg PIPELINE > FILE"),
+            Err(LaunchError::Exhausted) => error(b"pipeline resources unavailable"),
+            Err(LaunchError::Failed(report)) => display(console, report),
         }
-        b"waitfor" | b"pause" | b"resume" | b"stop" => {
-            use super::Action;
-            let pipeline = args.strip_prefix(b"%");
-            let target = pipeline.unwrap_or(args);
-            let (id, action) = if verb == b"waitfor" {
-                let Some((id, ticks)) = super::parser::wait_budget(target) else {
-                    error(b"usage: waitfor JOB TICKS (0..1000)");
-                    return true;
-                };
-                (id, Action::WaitFor(ticks))
+    } else if verb == b"jobs" && args.is_empty() {
+        let mut any = false;
+        for (id, report, paused) in background.records() {
+            any = true;
+            if let Some(report) = report {
+                number(console, b"finished pipeline ", id as usize);
+                display(console, *report);
             } else {
-                let Some(id) = super::parse_u64(target) else {
-                    error(b"job id required");
-                    return true;
-                };
-                (
-                    id,
-                    match verb {
-                        b"pause" => Action::Pause,
-                        b"resume" => Action::Resume,
-                        _ => Action::Stop,
+                number(
+                    console,
+                    if paused {
+                        b"paused pipeline "
+                    } else {
+                        b"running pipeline "
                     },
-                )
-            };
-            if pipeline.is_none() {
-                super::process_control(console, id, action, Some(background));
-            } else {
-                apply(console, background, id, action);
+                    id as usize,
+                );
             }
         }
-        b"fg" | b"cancel" => {
-            let id = super::parse_u64(args).unwrap_or(0);
-            let Some(live) = background.live(id) else {
-                error(b"unknown pipeline; use jobs");
+        if !any {
+            let _ = runtime::console_write(console, b"no pipelines", runtime::CONSOLE_LINE_STATUS);
+        }
+    } else if verb == b"waitfor" || verb == b"pause" || verb == b"resume" || verb == b"stop" {
+        use super::Action;
+        let pipeline = args.strip_prefix(b"%");
+        let target = pipeline.unwrap_or(args);
+        let (id, action) = if verb == b"waitfor" {
+            let Some((id, ticks)) = super::parser::wait_budget(target) else {
+                error(b"usage: waitfor JOB TICKS (0..1000)");
                 return true;
             };
-            let arm = verb == b"fg" && live;
-            if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) != 0 {
-                error(b"foreground unavailable");
+            (id, Action::WaitFor(ticks))
+        } else {
+            let Some(id) = super::parse_u64(target) else {
+                error(b"job id required");
                 return true;
-            }
-            let result = background.collect(id, verb == b"cancel");
-            if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_DISARM) != 0 {
-                runtime::exit(252);
-            }
-            if let Some(report) = result {
-                display(console, report);
-            }
+            };
+            (
+                id,
+                if verb == b"pause" {
+                    Action::Pause
+                } else if verb == b"resume" {
+                    Action::Resume
+                } else {
+                    Action::Stop
+                },
+            )
+        };
+        if pipeline.is_none() {
+            super::process_control(console, id, action, Some(background));
+        } else {
+            apply(console, background, id, action);
         }
-        b"jobs" => error(b"usage: jobs"),
-        _ => return false,
+    } else if verb == b"fg" || verb == b"cancel" {
+        let id = super::parse_u64(args).unwrap_or(0);
+        let Some(live) = background.live(id) else {
+            error(b"unknown pipeline; use jobs");
+            return true;
+        };
+        let arm = verb == b"fg" && live;
+        if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_ARM) != 0 {
+            error(b"foreground unavailable");
+            return true;
+        }
+        let result = background.collect(id, verb == b"cancel");
+        if arm && runtime::console_interrupt(console, runtime::CONSOLE_INTERRUPT_DISARM) != 0 {
+            runtime::exit(252);
+        }
+        if let Some(report) = result {
+            display(console, report);
+        }
+    } else if verb == b"jobs" {
+        error(b"usage: jobs");
+    } else {
+        return false;
     }
     true
 }

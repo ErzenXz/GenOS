@@ -32,7 +32,7 @@ pub fn has_operators(line: &[u8]) -> bool {
         } else if quote.is_none() {
             if matches!(byte, b'\'' | b'"') {
                 quote = Some(byte);
-            } else if b"|<>".contains(&byte) {
+            } else if matches!(byte, b'|' | b'<' | b'>') {
                 return true;
             }
         }
@@ -78,7 +78,7 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
         let part = trim(part);
         let command_end = part
             .iter()
-            .position(|b| b"<>".contains(b))
+            .position(|b| matches!(b, b'<' | b'>'))
             .unwrap_or(part.len());
         let command = trim(&part[..command_end]);
         if command.is_empty() {
@@ -94,10 +94,10 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
             }
             let end = rest
                 .iter()
-                .position(|b| b"<>".contains(b))
+                .position(|b| matches!(b, b'<' | b'>'))
                 .unwrap_or(rest.len());
             let target = trim(&rest[..end]);
-            if target.is_empty() || target.contains(&b' ') {
+            if target.is_empty() || target.iter().any(|&byte| byte == b' ') {
                 return Err(ParseError::InvalidRedirect);
             }
             if input {

@@ -3372,13 +3372,17 @@ impl ProcessManager {
             address,
             capacity,
         });
-        crate::serial::trace::print("USER_HANDLE_READ_BLOCK pid=");
-        crate::serial::trace::print_u64(managed.process.pid as u64);
-        crate::serial::trace::print(" handle=0x");
-        crate::serial::trace::print_hex(handle);
-        crate::serial::trace::print(" offset=");
-        crate::serial::trace::print_u64(capability.offset);
-        crate::serial::trace::println("");
+        // Streaming a large file takes thousands of small reads. Trace where the
+        // stream starts, not every chunk; its completion traces where it ends.
+        if capability.offset == 0 {
+            crate::serial::trace::print("USER_HANDLE_READ_BLOCK pid=");
+            crate::serial::trace::print_u64(managed.process.pid as u64);
+            crate::serial::trace::print(" handle=0x");
+            crate::serial::trace::print_hex(handle);
+            crate::serial::trace::print(" offset=");
+            crate::serial::trace::print_u64(capability.offset);
+            crate::serial::trace::println("");
+        }
         Some(FileReadRequest {
             navigation: None,
             request_id,
@@ -3845,11 +3849,15 @@ impl ProcessManager {
             copied.unwrap_or_else(|| syscall::error_code(syscall::SyscallError::Unavailable));
         managed.state = ManagedState::Ready;
         managed.blocked_on = BlockReason::None;
-        crate::serial::trace::print("USER_FILE_READ_WAKE pid=");
-        crate::serial::trace::print_u64(managed.process.pid as u64);
-        crate::serial::trace::print(" bytes=");
-        crate::serial::trace::print_u64(copied.unwrap_or(0));
-        crate::serial::trace::println("");
+        // The first chunk and the empty or failed read that ends a stream are
+        // traced. COMPLETED_FILE_READS still counts every chunk in between.
+        if request.offset == 0 || copied.unwrap_or(0) == 0 {
+            crate::serial::trace::print("USER_FILE_READ_WAKE pid=");
+            crate::serial::trace::print_u64(managed.process.pid as u64);
+            crate::serial::trace::print(" bytes=");
+            crate::serial::trace::print_u64(copied.unwrap_or(0));
+            crate::serial::trace::println("");
+        }
         Ok(process_update(managed))
     }
 
