@@ -52,7 +52,7 @@ VALIDATORS = {
     "containment": test_fault_containment.validate_log,
     "memory": test_memory_access.validate_log,
     "admission": test_interrupt_admission.validate_log,
-    "cancellation": lambda serial, case: test_irq_cancellation.validate_log(serial),
+    "cancellation": lambda serial, case: test_irq_cancellation.validate_log(serial, allow_legacy=True),
     "context": lambda serial, case: test_irq_context.validate_log(serial),
     "device": lambda serial, case: test_irq_device.validate_log(serial, allow_legacy=True),
     "device-dynamic": lambda serial, case: test_irq_device.validate_log(serial),
@@ -60,7 +60,7 @@ VALIDATORS = {
     "syscall-budget": test_syscall_budget.validate_log,
     "tables": test_arch_table_access.validate_log,
     "entry": test_fault_containment.validate_log,
-    "retirement": lambda serial, case: test_irq_cancellation.validate_log(serial),
+    "retirement": lambda serial, case: test_irq_cancellation.validate_log(serial, allow_legacy=True),
 }
 RAW = {"build.log", "fixture.patch", "qemu-command.json", "qemu.log",
        "qmp.json", "serial.log"}

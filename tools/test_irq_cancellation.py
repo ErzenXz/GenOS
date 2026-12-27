@@ -26,6 +26,10 @@ AUTHORITY = "USER_SOCKET_REQUEST_AUTHORITY_OK protocols=3 forged=10 cleanup=shut
 CONTEXT = re.compile(r"^IRQ_CANCEL_CONTEXT enabled=([01]) pid=2 preemptions=(\d+) kernel_root=0x([0-9a-f]+) reclaimed=1 unpublished=1$")
 PHASE = re.compile(r"^IRQ_CANCEL_PHASE enabled=([01]) contexts=1 schedules=24 masked_irqs=0 delivered=(\d+) root_retired=1 unpublished=1 reclaimed=1$")
 RESULT = "IRQ_CANCEL_RESULT phases=2 contexts=2 schedules=48 stale=denied frames=reclaimed if=preserved"
+# Complete contract of retained campaigns that predate UDP6 authority.
+LEGACY_WINDOW = WINDOW.replace("protocols=4", "protocols=3")
+LEGACY_PHASE = re.compile(PHASE.pattern.replace("schedules=24", "schedules=18"))
+LEGACY_RESULT = RESULT.replace("schedules=48", "schedules=36")
 HELPER = r'''
 fn irq_cancel_delay() {
     let enabled = arch::interrupts_enabled();
@@ -133,12 +137,18 @@ def patch_fixture(root: Path) -> str:
     return "".join(patches)
 
 
-def validate_log(log: str) -> None:
+def validate_log(log: str, *, allow_legacy: bool = False) -> None:
     lines = log.replace("\r", "").splitlines()
-    phases = [(index, PHASE.fullmatch(line)) for index, line in enumerate(lines) if "IRQ_CANCEL_PHASE" in line]
+    # Replay historical campaigns under their own complete contract, without
+    # relabeling them as evidence for UDP6. The live runner never allows this.
+    legacy = allow_legacy and LEGACY_WINDOW in lines
+    window, phase, result, schedules, udp6 = (
+        (LEGACY_WINDOW, LEGACY_PHASE, LEGACY_RESULT, 18, 0) if legacy
+        else (WINDOW, PHASE, RESULT, 24, 1))
+    phases = [(index, phase.fullmatch(line)) for index, line in enumerate(lines) if "IRQ_CANCEL_PHASE" in line]
     if len(phases) != 2 or any(match is None for _, match in phases):
         raise ValueError("missing or malformed phases")
-    if [match.group(1) for _, match in phases] != ["1", "0"] or any(int(match.group(2)) < 24 for _, match in phases):
+    if [match.group(1) for _, match in phases] != ["1", "0"] or any(int(match.group(2)) < schedules for _, match in phases):
         raise ValueError("wrong IF order or insufficient PIT progress")
     contexts = [(index, CONTEXT.fullmatch(line)) for index, line in enumerate(lines) if "IRQ_CANCEL_CONTEXT" in line]
     if len(contexts) != 2 or any(match is None for _, match in contexts):
@@ -148,8 +158,8 @@ def validate_log(log: str) -> None:
             or any(not int(match.group(3), 16) or int(match.group(3), 16) & 4095 for _, match in contexts)
             or contexts[0][1].group(3) != contexts[1][1].group(3)):
         raise ValueError("context did not preempt and retire to the same aligned kernel root")
-    proofs = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED", "IRQ_HARDWARE_ON", WINDOW,
-              lines[contexts[0][0]], lines[phases[0][0]], lines[contexts[1][0]], lines[phases[1][0]], RESULT]
+    proofs = ["BOOT_MODE validation", "BOOT_MEMORY_MAP_VALIDATED", "IRQ_HARDWARE_ON", window,
+              lines[contexts[0][0]], lines[phases[0][0]], lines[contexts[1][0]], lines[phases[1][0]], result]
     if any(lines.count(proof) != 1 for proof in proofs):
         raise ValueError("missing, embedded or duplicate proof")
     if [lines.index(proof) for proof in proofs] != sorted(lines.index(proof) for proof in proofs):
@@ -157,11 +167,11 @@ def validate_log(log: str) -> None:
     if lines.count(AUTHORITY) != 2 or not (contexts[0][0] < lines.index(AUTHORITY) < phases[0][0]
             < contexts[1][0] < max(i for i, line in enumerate(lines) if line == AUTHORITY) < phases[1][0]):
         raise ValueError("missing authority/cancellation validation")
-    if lines.count(UDP6) != 2 or any(
-            lines[left + 1:right].count(UDP6) != 1
+    if lines.count(UDP6) != 2 * udp6 or any(
+            lines[left + 1:right].count(UDP6) != udp6
             for (left, _), (right, _) in zip(contexts, phases)):
         raise ValueError("missing UDP6 authority/cancellation validation")
-    if lines[lines.index(RESULT) + 1:]:
+    if lines[lines.index(result) + 1:]:
         raise ValueError("continued after result")
     for line in lines:
         if "EXCEPTION" in line and line not in {

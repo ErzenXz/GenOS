@@ -3,7 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from test_irq_cancellation import AUTHORITY, UDP6, PHASE, RESULT, WINDOW, patch_fixture, validate_log
+from test_irq_cancellation import (AUTHORITY, LEGACY_RESULT, LEGACY_WINDOW, RESULT, UDP6,
+                                   WINDOW, patch_fixture, validate_log)
 
 
 def good():
@@ -17,7 +18,26 @@ def good():
                       RESULT, ''])
 
 
+def legacy():
+    return (good().replace(UDP6 + '\n', '').replace(WINDOW, LEGACY_WINDOW)
+            .replace(RESULT, LEGACY_RESULT).replace('schedules=24', 'schedules=18')
+            .replace('delivered=24', 'delivered=18'))
+
+
 class IrqCancellationHarnessTests(unittest.TestCase):
+    def test_legacy_contract_is_complete_explicit_and_never_mixed(self):
+        validate_log(legacy(), allow_legacy=True)
+        validate_log(good(), allow_legacy=True)
+        with self.assertRaises(ValueError):
+            validate_log(legacy())
+        for bad in (legacy().replace(LEGACY_WINDOW, WINDOW), legacy().replace(LEGACY_RESULT, RESULT),
+                    legacy().replace(AUTHORITY, UDP6 + '\n' + AUTHORITY),
+                    legacy().replace('schedules=18', 'schedules=24'),
+                    legacy().replace('delivered=18', 'delivered=17'),
+                    good().replace(UDP6 + '\n', ''), good().replace(WINDOW, LEGACY_WINDOW)):
+            with self.assertRaises(ValueError):
+                validate_log(bad, allow_legacy=True)
+
     def test_complete_proof(self):
         validate_log(good())
 

@@ -244,7 +244,7 @@ class RetainedF5Tests(unittest.TestCase):
         destination = self.root / "retained"
         retain(self.source, destination, "cancellation")
         self.assertEqual(inspect(destination / "cancellation/cancellation", "cancellation")[0], "cancellation")
-        self.set_artifact("serial.log", cancellation_log().replace("delivered=18", "delivered=0"))
+        self.set_artifact("serial.log", cancellation_log().replace("delivered=24", "delivered=0"))
         self.write_manifest()
         with self.assertRaises(ValueError):
             inspect(self.source, "cancellation")
