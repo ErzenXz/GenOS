@@ -423,6 +423,13 @@ pub enum Batch {
     Reap,
 }
 
+// `contains` links core's word-at-a-time search, about 460 bytes of the shell's
+// fixed 32 KiB text budget, to scan inputs of at most one command line.
+#[allow(clippy::manual_contains)]
+pub fn has_space(bytes: &[u8]) -> bool {
+    bytes.iter().any(|&byte| byte == b' ')
+}
+
 pub fn job_batch(line: &[u8]) -> Option<Batch> {
     // A byte-string pattern compiles to one compare and branch per byte. Shared
     // slice equality keeps command words inside the fixed executable budget.
@@ -451,6 +458,18 @@ pub fn wait_budget(input: &[u8]) -> Option<(u64, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn space_search_checks_every_position_and_only_spaces() {
+        assert!(!has_space(b""));
+        assert!(!has_space(b"a\tb\n"));
+        for index in 0..20 {
+            let mut bytes = [b'x'; 20];
+            assert!(!has_space(&bytes));
+            bytes[index] = b' ';
+            assert!(has_space(&bytes));
+        }
+    }
 
     #[test]
     fn job_batches_and_wait_budgets_require_explicit_targets() {

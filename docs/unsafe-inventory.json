@@ -1301,7 +1301,7 @@
     {
       "lines": 300,
       "path": "userspace/shell/src/editor.rs",
-      "sha256": "8442b573a59071d284fc0c95dd10a744629f26b8d4e950d170858b652b014d62"
+      "sha256": "1ba6bbbdc30d2cc29e1ac38e01f996a31e0c9e94ad676dbb778f00bfb9d032ba"
     },
     {
       "lines": 168,
@@ -1319,9 +1319,9 @@
       "sha256": "d9c37d0b573df4e739fac537d03958c5786aae1b744805db7bdb815f72338a37"
     },
     {
-      "lines": 935,
+      "lines": 954,
       "path": "userspace/shell/src/parser.rs",
-      "sha256": "252d5e4a1e080d2efbac609a89b51b4289cd3cd2c9b6d481a8909a87ed025248"
+      "sha256": "bac21a39b1d543319a822dd875d6cdc609f6c03fc721279c7962b10d7af7ca70"
     },
     {
       "lines": 359,
@@ -1331,7 +1331,7 @@
     {
       "lines": 193,
       "path": "userspace/shell/src/pipeline.rs",
-      "sha256": "551309d855d36529f9929b136b450b501331a3aae863a94441b98d5d63a3b943"
+      "sha256": "9e26954e75565b4057f075ff373dfb1a6e11d871f48bec20b021b70f9718355e"
     },
     {
       "lines": 457,

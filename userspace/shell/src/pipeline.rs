@@ -97,7 +97,7 @@ pub fn parse(line: &[u8]) -> Result<Plan<'_>, ParseError> {
                 .position(|b| matches!(b, b'<' | b'>'))
                 .unwrap_or(rest.len());
             let target = trim(&rest[..end]);
-            if target.is_empty() || target.iter().any(|&byte| byte == b' ') {
+            if target.is_empty() || crate::parser::has_space(target) {
                 return Err(ParseError::InvalidRedirect);
             }
             if input {

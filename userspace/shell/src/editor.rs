@@ -182,7 +182,7 @@ impl<const N: usize, const H: usize> Editor<N, H> {
     }
 
     pub fn complete_command(&mut self, words: &[u8]) -> bool {
-        if self.line().iter().any(|&byte| byte == b' ') || self.cursor != self.len {
+        if crate::parser::has_space(self.line()) || self.cursor != self.len {
             return false;
         }
         let mut matched = 0usize;
