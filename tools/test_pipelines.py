@@ -82,11 +82,15 @@ def snapshot_files(image: bytes) -> tuple[int, dict[str, bytes]]:
 
 
 class Proof:
+    # `jobs` is a second boot of the normal image. Background job control and
+    # the foreground scenarios each get the whole unchanged per-boot deadline.
+    MODES = ("normal", "jobs", "validation")
+
     def __init__(self, mode: str, nonce: str):
-        if mode not in ("normal", "validation") or re.fullmatch(r"PIPE_[A-Za-z0-9]+", nonce) is None:
+        if mode not in self.MODES or re.fullmatch(r"PIPE_[A-Za-z0-9]+", nonce) is None:
             raise ValueError("invalid mode/nonce")
-        self.mode = mode
-        self.steps = [(None, [f"BOOT_MODE {mode}", "PERSISTENT_STORAGE_RESTORED generation=1",
+        self.mode = "validation" if mode == "validation" else "normal"
+        self.steps = [(None, [f"BOOT_MODE {self.mode}", "PERSISTENT_STORAGE_RESTORED generation=1",
             "@shell" if mode == "validation" else "GENOS_READY",
             VALIDATION_BANNER if mode == "validation" else BANNER])]
         if mode == "validation":
@@ -100,35 +104,36 @@ class Proof:
             add("ps", ["no jobs"])
             add("mem", ["@memory", "consistent=yes"])
         add("mem", ["@memory", "consistent=yes"])
-        scenario("cat < /USER/IN | slow | cat > /USER/OUT", ["pipeline stages=0,0,0", "pipeline status=0"])
-        scenario("cat < /USER/HALF > /USER/APP", ["pipeline stages=0", "pipeline status=0"])
-        scenario("cat < /USER/HALF >> /USER/APP", ["pipeline stages=0", "pipeline status=0"])
-        scenario("gen | cat | take > /USER/EARLY", ["pipeline stages=141,141,0", "pipeline status=0"])
-        scenario("gen | die | cat", ["pipeline peer parked", "pipeline stages=141,7,0", "pipeline status=0"])
-        scenario("gen | cat | die", ["pipeline stages=141,141,7", "pipeline status=7"])
-        scenario("gen | fault | cat", ["pipeline peer parked", "@fault", "pipeline stages=141,134,0", "pipeline status=0"])
-        # Do not fence between observing the parked state and sending Ctrl-C:
-        # the shell still owns a foreground command and cannot accept a fence.
-        self.steps.append((b"gen | cat | hold\r", ["pipeline parked"]))
-        scenario(b"\x03", ["pipeline canceled waits=2", "@canceled-stages", "pipeline status=130"])
-        # Real work has reached the console; no hold worker, parked marker or
-        # wait_input call participates. Interrupt while slow is still running.
-        # Repeat to catch a pending cancellation leaking into the next command.
-        for _ in range(2):
-            self.steps.append((b"gen | slow | cat\r", ["@running-bytes"]))
-            # A lone Escape expires as an editor Cancel at the prompt. While
-            # armed it must leave the pipeline alive through the next chunk.
-            self.steps.append((b"\x1b", ["@running-bytes-second"]))
-            scenario(b"\x03", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
-        for position, command in enumerate(("missing | cat | cat", "gen | missing | cat", "gen | cat | missing"), 1):
-            scenario(command, [f"pipeline setup failed stage={position}", "pipeline status=125"])
-        scenario("gen | cat | cat >> /USER/FULL", ["@overflow-stages", "pipeline status=2"])
-        scenario("cat < /USER > /USER/DIRECTORY", ["@aborted-single-stages", "pipeline status=2"])
-        for command, status in (("cat < /USER/IN > /MEMORY.STATUS", 2),
-                                ("cat < /USER/ABSENT > /USER/NOFILE", 2),
-                                ("gen | cat | cat | cat", 125),
-                                ("gen || cat", 125)):
-            scenario(command, [f"pipeline status={status}"])
+        if mode != "jobs":
+            scenario("cat < /USER/IN | slow | cat > /USER/OUT", ["pipeline stages=0,0,0", "pipeline status=0"])
+            scenario("cat < /USER/HALF > /USER/APP", ["pipeline stages=0", "pipeline status=0"])
+            scenario("cat < /USER/HALF >> /USER/APP", ["pipeline stages=0", "pipeline status=0"])
+            scenario("gen | cat | take > /USER/EARLY", ["pipeline stages=141,141,0", "pipeline status=0"])
+            scenario("gen | die | cat", ["pipeline peer parked", "pipeline stages=141,7,0", "pipeline status=0"])
+            scenario("gen | cat | die", ["pipeline stages=141,141,7", "pipeline status=7"])
+            scenario("gen | fault | cat", ["pipeline peer parked", "@fault", "pipeline stages=141,134,0", "pipeline status=0"])
+            # Do not fence between observing the parked state and sending Ctrl-C:
+            # the shell still owns a foreground command and cannot accept a fence.
+            self.steps.append((b"gen | cat | hold\r", ["pipeline parked"]))
+            scenario(b"\x03", ["pipeline canceled waits=2", "@canceled-stages", "pipeline status=130"])
+            # Real work has reached the console; no hold worker, parked marker or
+            # wait_input call participates. Interrupt while slow is still running.
+            # Repeat to catch a pending cancellation leaking into the next command.
+            for _ in range(2):
+                self.steps.append((b"gen | slow | cat\r", ["@running-bytes"]))
+                # A lone Escape expires as an editor Cancel at the prompt. While
+                # armed it must leave the pipeline alive through the next chunk.
+                self.steps.append((b"\x1b", ["@running-bytes-second"]))
+                scenario(b"\x03", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
+            for position, command in enumerate(("missing | cat | cat", "gen | missing | cat", "gen | cat | missing"), 1):
+                scenario(command, [f"pipeline setup failed stage={position}", "pipeline status=125"])
+            scenario("gen | cat | cat >> /USER/FULL", ["@overflow-stages", "pipeline status=2"])
+            scenario("cat < /USER > /USER/DIRECTORY", ["@aborted-single-stages", "pipeline status=2"])
+            for command, status in (("cat < /USER/IN > /MEMORY.STATUS", 2),
+                                    ("cat < /USER/ABSENT > /USER/NOFILE", 2),
+                                    ("gen | cat | cat | cat", 125),
+                                    ("gen || cat", 125)):
+                scenario(command, [f"pipeline status={status}"])
         if mode == "normal":
             # Each key stage waits for actual foreground authority. The two
             # stages contend for the same mode and receive one raw byte each.
@@ -137,6 +142,7 @@ class Proof:
             scenario(b"\x1b", ["pipeline stages=27,27", "pipeline status=27"])
             self.steps.append((b"pipe | cat\r", ["pipeline key ready"]))
             scenario(b"!", ["@fault", "pipeline stages=134,0", "pipeline status=0"])
+        if mode == "jobs":
             add("touch /TMP/A", ["file touched"])
             add("touch /TMP/B", ["file touched"])
             add("bg pipe > /TMP/A", ["started pipeline 1"])
@@ -155,10 +161,7 @@ class Proof:
             add("pause %2", ["paused pipeline 2"])
             add("resume %2", ["resumed pipeline 2"])
             add("stop %2", ["pipeline canceled waits=0", "pipeline stages=137", "pipeline status=130"])
-            # `slow` sleeps after every byte. IN is half of what gen writes: still
-            # sixteen pipe fills and about 10 s, so it outlives pipeline 4 without
-            # spending another 10 s of the fixed boot deadline.
-            add("bg cat < /USER/IN | slow > /TMP/A", ["started pipeline 3"])
+            add("bg gen | slow > /TMP/A", ["started pipeline 3"])
             add("waitfor %3 0", ["pending pipeline 3"])
             add("bg gen | cat | hold > /TMP/B", ["started pipeline 4"])
             add("cancel 4", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
@@ -361,14 +364,15 @@ def boot(root: Path, evidence: Path, mode: str, timeout: int) -> dict:
         for name in ("IN", "HALF"):
             if actual.get("/USER/" + name) != FIXTURES[name]:
                 raise ValueError("pipeline mutated source fixture: " + name)
-        for name, expected in EXPECTED.items():
+        expected_files = FIXTURES if mode == "jobs" else EXPECTED
+        for name, expected in expected_files.items():
             if actual.get("/USER/" + name) != expected:
                 raise ValueError("redirected bytes differ: " + name)
-        if generation <= 1:
+        if mode != "jobs" and generation <= 1:
             raise ValueError("redirects did not commit a new snapshot")
         result = {"frame_baseline": proof.baseline, "steps": len(proof.steps), "nonce": nonce,
             "fixture_sha256": hashlib.sha256(image).hexdigest(), "generation": generation,
-            "outputs": {name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()} for name, data in ((name, actual["/USER/" + name]) for name in EXPECTED)}}
+            "outputs": {name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()} for name, data in ((name, actual["/USER/" + name]) for name in expected_files)}}
         (evidence / "outputs.json").write_text(json.dumps(result, indent=2) + "\n")
         return result
     finally:
@@ -377,7 +381,7 @@ def boot(root: Path, evidence: Path, mode: str, timeout: int) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("normal", "validation"))
+    parser.add_argument("--mode", choices=Proof.MODES)
     parser.add_argument("--timeout", type=int, default=90)
     options = parser.parse_args()
     if not 1 <= options.timeout <= 120:
@@ -389,11 +393,11 @@ def main():
     metadata = environment(Path(firmware_path()), root)
     if not metadata["reference_environment_match"]:
         raise ValueError("reference environment mismatch")
-    for mode in (options.mode,) if options.mode else ("normal", "validation"):
+    for mode in (options.mode,) if options.mode else Proof.MODES:
         output = campaign / mode
         output.mkdir()
         with (output / "build.log").open("w") as log:
-            subprocess.run(["cargo", "xtask", "build" if mode == "normal" else "build-test"], cwd=root, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=600)
+            subprocess.run(["cargo", "xtask", "build-test" if mode == "validation" else "build"], cwd=root, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=600)
         layout = elf_layout(root / "target/x86_64-unknown-none/userspace/genos-shell")
         image_hash = hashlib.sha256((root / "build/genos.img").read_bytes()).hexdigest()
         manifest = metadata | {"commit": commit, "source_clean": True, "mode": mode, "shell": layout, "image_sha256": image_hash, "status": "incomplete"}

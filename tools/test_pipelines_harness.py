@@ -59,29 +59,37 @@ def replay(lines, mode="normal"):
 
 class PipelineHarnessTests(unittest.TestCase):
     def test_both_policies_require_every_command_and_ctrl_c(self):
-        for mode in ("normal", "validation"):
+        for mode in Proof.MODES:
             proof, commands = replay(transcript(mode), mode)
             self.assertEqual(commands, [command for command, _ in proof.steps[1:]])
             self.assertIn(b"\x03", commands)
 
+    def test_normal_policy_boots_split_foreground_and_job_control(self):
+        _, foreground = replay(transcript())
+        _, jobs = replay(transcript("jobs"), "jobs")
+        self.assertFalse([c for c in foreground if c.startswith(b"bg ")])
+        self.assertEqual(sum(c.startswith(b"bg ") for c in jobs), 7)
+        self.assertIn(b"bg gen | slow > /TMP/A\r", jobs)
+        self.assertIn("BOOT_MODE normal", transcript("jobs"))
+
     def test_delegation_requires_both_literal_reads_and_preserves_the_other_group(self):
-        lines = transcript()
-        _, commands = replay(lines)
+        _, commands = replay(transcript("jobs"), "jobs")
         self.assertIn(b"fg 1\r", commands)
         self.assertIn(b"pause %1\r", commands)
         self.assertIn(b"waitfor %5 1000\r", commands)
-        for expected, wrong in [
-            ("pipeline stages=27,27", "pipeline stages=27,0"),
-            ("running pipeline 2", "finished pipeline 2"),
-            ("paused pipeline 6", "running pipeline 6"),
-            ("pipeline stages=134,0", "pipeline stages=0,0"),
+        for mode, expected, wrong in [
+            ("normal", "pipeline stages=27,27", "pipeline stages=27,0"),
+            ("jobs", "running pipeline 2", "finished pipeline 2"),
+            ("jobs", "paused pipeline 6", "running pipeline 6"),
+            ("normal", "pipeline stages=134,0", "pipeline stages=0,0"),
         ]:
+            lines = transcript(mode)
             self.assertIn(expected, lines)
             with self.assertRaises(ValueError):
-                replay([wrong if line == expected else line for line in lines])
+                replay([wrong if line == expected else line for line in lines], mode)
 
     def test_every_omitted_response_is_rejected(self):
-        for mode in ("normal", "validation"):
+        for mode in Proof.MODES:
             lines = transcript(mode)
             for index in range(len(lines)):
                 with self.subTest(mode=mode, index=index), self.assertRaises(ValueError):
