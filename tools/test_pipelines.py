@@ -155,7 +155,10 @@ class Proof:
             add("pause %2", ["paused pipeline 2"])
             add("resume %2", ["resumed pipeline 2"])
             add("stop %2", ["pipeline canceled waits=0", "pipeline stages=137", "pipeline status=130"])
-            add("bg gen | slow > /TMP/A", ["started pipeline 3"])
+            # `slow` sleeps after every byte. IN is half of what gen writes: still
+            # sixteen pipe fills and about 10 s, so it outlives pipeline 4 without
+            # spending another 10 s of the fixed boot deadline.
+            add("bg cat < /USER/IN | slow > /TMP/A", ["started pipeline 3"])
             add("waitfor %3 0", ["pending pipeline 3"])
             add("bg gen | cat | hold > /TMP/B", ["started pipeline 4"])
             add("cancel 4", ["@running-canceled-waits", "@running-canceled-stages", "pipeline status=130"])
