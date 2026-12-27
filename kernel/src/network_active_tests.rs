@@ -1121,6 +1121,52 @@ fn compatibility_last_ack_saturation_exhaustion_and_failure_reclaim_records() {
 }
 
 #[test]
+fn consecutive_blocking_exchanges_settle_each_final_ack_without_a_passive_poll() {
+    let mut stack = stack();
+    let mut closing: Option<TcpServerPeer> = None;
+    for _ in 0..3 * LAST_ACK_SLOTS {
+        // The peer's final ACK for the previous close arrives while the next
+        // blocking exchange owns the receive path, before its ARP reply.
+        if let Some(peer) = closing {
+            let (seq, ack) = (peer.remote_sequence, peer.local_sequence + 1);
+            for (seq, ack, flags) in [(seq + 1, ack, 0x10), (seq, ack + 1, 0x10)] {
+                let inexact = frame(&stack, peer.local_port, seq, ack, flags, &[]);
+                stack.device.incoming.push_back(inexact);
+                assert!(stack.receive_ipv4());
+                stack.rx.owner = PacketOwner::Free;
+                assert_eq!(stack.last_ack.iter().flatten().count(), 1);
+            }
+            let exact = frame(&stack, peer.local_port, seq, ack, 0x10, &[]);
+            stack.device.incoming.push_back(exact);
+        }
+        let port = stack.next_port;
+        let initial = 0x1020_3040u32 ^ u32::from(port);
+        let ack = initial.wrapping_add(1 + REQUEST.len() as u32);
+        for incoming in [
+            arp(&stack),
+            frame(
+                &stack,
+                port,
+                REMOTE_SEQ - 1,
+                initial.wrapping_add(1),
+                0x12,
+                &[],
+            ),
+            frame(&stack, port, REMOTE_SEQ, ack, 0x19, b"ok"),
+        ] {
+            stack.device.incoming.push_back(incoming);
+        }
+        assert_eq!(
+            stack.tcp_exchange(TARGET, REMOTE_PORT, REQUEST, &mut [0; 4]),
+            Some(2)
+        );
+        // Only the close that just finished may still be waiting.
+        assert_eq!(stack.last_ack.iter().flatten().count(), 1);
+        closing = stack.last_ack.iter().flatten().next().map(|op| op.peer);
+    }
+}
+
+#[test]
 fn active_sparse_response_first_arrival_and_ordered_fin_across_wrap() {
     let mut stack = syn();
     let first = stack.async_tcp.unwrap().initial_seq + 1;

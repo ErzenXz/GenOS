@@ -521,6 +521,15 @@
             "exhaustion",
             "cleanup"
           ]
+        },
+        {
+          "package": "kernel",
+          "name": "network_transport::network::active_tests::consecutive_blocking_exchanges_settle_each_final_ack_without_a_passive_poll",
+          "roles": [
+            "positive",
+            "negative",
+            "cleanup"
+          ]
         }
       ],
       "gaps": [

@@ -621,7 +621,52 @@ impl NetworkStack {
             self.rx.owner = PacketOwner::Free;
             return false;
         }
+        // Blocking exchanges, ARP and UDP waits discard frames that are not
+        // theirs. The peer sends the final ACK of an earlier close only once,
+        // so consume it here before any of those owners can drop it.
+        if self.settle_active_close() {
+            self.rx.owner = PacketOwner::Free;
+            return false;
+        }
         true
+    }
+
+    /// Releases the LAST-ACK record that the received frame exactly completes.
+    /// Every other frame, including an inexact one, stays with its caller.
+    fn settle_active_close(&mut self) -> bool {
+        if self.last_ack.iter().all(Option::is_none) {
+            return false;
+        }
+        let settled = parse_ipv4_frame(&self.rx.bytes[..self.rx.len])
+            .filter(|ip| {
+                ip.protocol == 6
+                    && ip.destination == self.address
+                    && net::transport_checksum_valid(
+                        ip.source,
+                        ip.destination,
+                        ip.protocol,
+                        ip.payload,
+                    )
+            })
+            .and_then(|ip| {
+                let tcp = parse_tcp(ip.payload)?;
+                let index = self.closing(
+                    u32::from_be_bytes(ip.source),
+                    tcp.source_port,
+                    tcp.destination_port,
+                )?;
+                let peer = self.last_ack[index]?.peer;
+                (tcp.sequence == peer.remote_sequence
+                    && (tcp.flags & 4 != 0
+                        || (tcp.flags & 0x17 == 0x10
+                            && tcp.payload.is_empty()
+                            && tcp.acknowledgment == peer.local_sequence.wrapping_add(1))))
+                .then_some(index)
+            });
+        if let Some(index) = settled {
+            self.last_ack[index] = None;
+        }
+        settled.is_some()
     }
 
     const fn new() -> Self {
@@ -2060,22 +2105,16 @@ impl NetworkStack {
     }
 
     fn route_passive_segment(&mut self, segment: PassiveSegment, tick: u64) {
-        if let Some(index) = self.closing(
-            u32::from_be_bytes(segment.source),
-            segment.remote_port,
-            segment.local_port,
-        ) {
-            if let Some(op) = self.last_ack[index] {
-                let peer = op.peer;
-                if segment.sequence == peer.remote_sequence
-                    && (segment.flags & 4 != 0
-                        || (segment.flags & 0x17 == 0x10
-                            && segment.len == 0
-                            && segment.acknowledgment == peer.local_sequence.wrapping_add(1)))
-                {
-                    self.last_ack[index] = None;
-                }
-            }
+        // `receive_ipv4` already settled an exact final ACK or reset. Anything
+        // else for a closing tuple must not reach a stream or open a SYN.
+        if self
+            .closing(
+                u32::from_be_bytes(segment.source),
+                segment.remote_port,
+                segment.local_port,
+            )
+            .is_some()
+        {
             return;
         }
         if let Some(index) = self.waiting(
