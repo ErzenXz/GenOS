@@ -2015,7 +2015,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6368,
+    "line": 6373,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
@@ -2034,7 +2034,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6471,
+    "line": 6476,
     "column": 21,
     "kind": "unsafe_block",
     "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
@@ -2053,7 +2053,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6526,
+    "line": 6531,
     "column": 17,
     "kind": "unsafe_block",
     "sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
@@ -2072,7 +2072,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6553,
+    "line": 6558,
     "column": 9,
     "kind": "unsafe_block",
     "sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
@@ -2091,7 +2091,7 @@
   },
   {
     "path": "kernel/src/userspace.rs",
-    "line": 6585,
+    "line": 6590,
     "column": 5,
     "kind": "unsafe_block",
     "sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",

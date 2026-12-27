@@ -734,9 +734,9 @@
       "sha256": "b8781029c8e741d3375c47145562ee505ed587c2662738601e2d07d021f36f8e"
     },
     {
-      "lines": 155,
+      "lines": 160,
       "path": "kernel/src/service_console_probe.rs",
-      "sha256": "f21c58fca9d92bdf31ffa7398e6493ffcd8a8d83ceb9602b4a83a2182531cfdd"
+      "sha256": "6b72831c7daa5b79900343605f3c05dba03e13d6eeda9c5a29fc5d3eaa7f3761"
     },
     {
       "lines": 171,
@@ -874,9 +874,9 @@
       "sha256": "6c8c5e88cccad3d3cb9b861f5d94cc8e8eae1f6914c04731e7a31dfa9f6cd388"
     },
     {
-      "lines": 2346,
+      "lines": 2409,
       "path": "kernel/src/syscall.rs",
-      "sha256": "be9cd4fb13cadf086410a40cb22667c00de8ab86263a19b88f6c0fad8d8dce30"
+      "sha256": "2212c2cf24e7f02b2621700c468ba46134e24c2a7285e35ca9e7f25f7cc69f01"
     },
     {
       "lines": 719,
@@ -914,9 +914,9 @@
       "sha256": "e53190109ee6e49f1c6a8878e9c8f0db7b7ac487459e31e379288a462a890738"
     },
     {
-      "lines": 6729,
+      "lines": 6734,
       "path": "kernel/src/userspace.rs",
-      "sha256": "108839271d230a8428c14d24335ca878d6fcabe333e8a69d0a8ac09c6b97fb41"
+      "sha256": "ec7fa0ef744e724c8bad9421c70c86ed627d21f468b66d905bfd8e341af4d04f"
     },
     {
       "lines": 323,
@@ -961,7 +961,7 @@
     {
       "lines": 949,
       "path": "kernel/src/userspace_syscall.rs",
-      "sha256": "87dd4a1fabd59bf26054074a3c1fd0a3c93b3c45b2d10f254d8a222f934f7bad"
+      "sha256": "2fd85c373a2e8ca3c5d6dcb5b370d12988f08000140c9f76d130177fa6a38da3"
     },
     {
       "lines": 878,
@@ -1109,9 +1109,9 @@
       "sha256": "deef13c63cd517ae20555a4900f95697960799065739d10e228e2d6780539363"
     },
     {
-      "lines": 243,
+      "lines": 272,
       "path": "tools/xtask/src/dns_fixture.rs",
-      "sha256": "ea2bab227c0209d2e62b4d0c9a2eaeabfbb6a876bd5fbbfa298c988d88886d2b"
+      "sha256": "438216449a09355600a8183d27f846783639572adc25e58f944ea9f6d6ddd0b5"
     },
     {
       "lines": 1201,
@@ -1124,9 +1124,9 @@
       "sha256": "fac08c9bb0496cd3db82f838f59a01ec160fcf49c36afb909d6c41753a8672c8"
     },
     {
-      "lines": 1156,
+      "lines": 1166,
       "path": "tools/xtask/src/normal_boot.rs",
-      "sha256": "f0c81f69a99ad3f49815a90054d86360e941579ec5d8b4e1c37f6d80fc71e713"
+      "sha256": "ae044b933d24c85527d465e2e55f964533016871e9f7a7baa93702bbf229e6a8"
     },
     {
       "lines": 372,
@@ -6505,50 +6505,50 @@
       "column": 5,
       "construct_sha256": "d54e9da3a8f4355ad30e078230cb082c4516dcbb5c7e9b9a741e7f206cb87081",
       "context": "    // those callbacks use the slot's checked, non-escaping mutable borrow. The\n    // assembly entry guard halts nested/emergency entries before another Rust\n    // callback. Root restoration precedes unpublication and IF restoration.\n    unsafe {\n        CURRENT_PROCESS.run(process_pointer, || {\n            paging::activate(space);\n            // All field pointers derive from the same original process pointer;",
-      "context_start_line": 6365,
-      "end_line": 6380,
+      "context_start_line": 6370,
+      "end_line": 6385,
       "kind": "unsafe_block",
-      "line": 6368,
+      "line": 6373,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 21,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "        // SAFETY: IRQ assembly owns the complete saved GPR/return frame on its\n        // disjoint TSS stack. Its borrow ends before assembly restores the frame;\n        // the current process lives in the suspended coordinator's storage.\n        let frame = unsafe { &mut *frame };\n        if !process.preemption_armed {\n            return false;\n        }",
-      "context_start_line": 6468,
-      "end_line": 6471,
+      "context_start_line": 6473,
+      "end_line": 6476,
       "kind": "unsafe_block",
-      "line": 6471,
+      "line": 6476,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 17,
       "construct_sha256": "9a85270d40a4be6774bae5de5a9b01e2b689b3ff81020e650597b14c0ccdf993",
       "context": "    // SAFETY: the interrupt gate owns this complete, aligned saved frame on the\n    // privilege stack. Entry ownership excludes nested Rust, and process storage\n    // is disjoint. The frame borrow ends before assembly restore/nonlocal exit.\n    let frame = unsafe { &mut *frame };\n    #[cfg(feature = \"performance-metrics\")]\n    crate::performance::enter(kernel::masked_span::Origin::Syscall, None);\n    let result = arch::with_syscall_sample(|| {",
-      "context_start_line": 6523,
-      "end_line": 6526,
+      "context_start_line": 6528,
+      "end_line": 6531,
       "kind": "unsafe_block",
-      "line": 6526,
+      "line": 6531,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 9,
       "construct_sha256": "98384fcaf00edc724dae187ecd01b995ae500246c87f2fa8edb6d25c195c022a",
       "context": "        // entries. run_slice keeps the published process live and suspends its owner\n        // borrow; xstate assembly has finished before Rust and resumes after it.\n        // No callback switches context/enables IF or returns a process reference.\n        unsafe { CURRENT_PROCESS.with_current(access) }.unwrap_or_else(|_| {\n            crate::serial::println(\"CPU_LOCAL_ACCESS_REJECTED policy=halt\");\n            arch::halt_loop();\n        })",
-      "context_start_line": 6550,
-      "end_line": 6553,
+      "context_start_line": 6555,
+      "end_line": 6558,
       "kind": "unsafe_block",
-      "line": 6553,
+      "line": 6558,
       "path": "kernel/src/userspace.rs"
     },
     {
       "column": 5,
       "construct_sha256": "3e9a5561a7918f56cd09f3ed60eba0c18c94fb637e82c0325eac5579331a2f0a",
       "context": "}\n\nfn channel_message_bytes(message: &UserChannelMessage) -> &[u8] {\n    unsafe {\n        core::slice::from_raw_parts(\n            core::ptr::from_ref(message).cast::<u8>(),\n            core::mem::size_of::<UserChannelMessage>(),",
-      "context_start_line": 6582,
-      "end_line": 6590,
+      "context_start_line": 6587,
+      "end_line": 6595,
       "kind": "unsafe_block",
-      "line": 6585,
+      "line": 6590,
       "path": "kernel/src/userspace.rs"
     },
     {
