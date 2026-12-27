@@ -73,18 +73,23 @@ impl RuntimeCoordinator {
         let Some(peer) = self.services.discover(userspace::SERVICE_OWNER, b"peer") else {
             return false;
         };
-        let recipient = self.services.backend().service_member_keys(peer)[0].unwrap();
-        // The trusted adapter must still reject a stale recipient incarnation.
+        let primary = self.services.backend().service_member_keys(peer)[0].unwrap();
+        let Some(console) = self.console_waiter() else {
+            return false;
+        };
+        // The trusted adapter admits only the live console session here. It
+        // must still reject a stale incarnation and the service's own primary.
         if self
             .connect_service(
                 b"peer",
                 ProcessKey {
-                    incarnation: recipient.incarnation + 1,
-                    ..recipient
+                    incarnation: console.incarnation + 1,
+                    ..console
                 },
             )
             .is_some()
-            || self.connect_service(b"peer", recipient).is_none()
+            || self.connect_service(b"peer", primary).is_some()
+            || self.connect_service(b"peer", console).is_none()
             || self.service_starts - initial_starts != 5
             || commands == 0
             || self

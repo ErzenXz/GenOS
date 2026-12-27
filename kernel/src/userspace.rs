@@ -4862,8 +4862,12 @@ fn run_directory_scope_probe(vfs: &RamVfs) {
 
 fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
     let mut handles = [0; FILE_HANDLE_CAPACITY];
+    // The borrowed process may only write output. Lend it file authority for
+    // these direct table checks and restore its launch profile before it runs.
+    let launch_profile = manager.slots[index].as_ref().unwrap().process.profile;
     let before_id = {
         let owner = manager.slots[index].as_mut().unwrap();
+        owner.process.profile = kernel::sandbox::Profile::Console;
         for handle in &mut handles {
             *handle = owner
                 .allocate_file_handle(
@@ -4921,6 +4925,7 @@ fn run_empty_file_io_probe(manager: &mut ProcessManager, index: usize) {
     if !owner.file_handles.is_empty() {
         fail("USER_FILE_EMPTY_SLOT_LEAKED");
     }
+    owner.process.profile = launch_profile;
 }
 
 pub fn run_lifecycle_probe(vfs: &mut RamVfs) {
