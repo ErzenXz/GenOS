@@ -83,4 +83,5 @@ Old shells keep the previous latch behavior. Roll back the normal shell with
 the kernel, since the new shell requires this feature for pipelines. No disk
 migration is needed. Host tests exercise bounded membership and cleanup.
 The validation pipeline startup probe exercises real manager operations.
-Guest execution is pending.
+It and the normal shell pass in the
+[reference guest boots](../VERIFICATION.md#december-27-reference-boots).

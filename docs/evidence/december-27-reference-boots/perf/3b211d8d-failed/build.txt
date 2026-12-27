@@ -1,0 +1,46 @@
+    Finished `dev` profile [unoptimized] target(s) in 0.05s
+     Running `target/debug/xtask build-perf`
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/crates/abi)
+   Compiling bootloader v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/bootloader)
+    Finished `release` profile [optimized] target(s) in 0.50s
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/userspace/runtime)
+   Compiling genos-init v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/userspace/init)
+    Finished `userspace` profile [optimized] target(s) in 0.20s
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/crates/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/userspace/runtime)
+   Compiling genos-shell v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/userspace/shell)
+    Finished `userspace` profile [optimized] target(s) in 0.79s
+   Compiling kernel v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/kernel)
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/crates/abi)
+    Finished `release` profile [optimized] target(s) in 7.66s
+Created build/sdk-programs/head (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/head/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/head)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/head/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.25s
+Created build/sdk-programs/wc (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/wc/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/wc)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/wc/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.25s
+Created build/sdk-programs/hex (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/hex)
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/hex/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/hex/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.27s
+Created build/sdk-programs/pipe (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/pipe/sdk/abi)
+   Compiling genos-app v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/pipe)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/pipe/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.32s
+Created build/sdk-programs/dns6 (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/dns6)
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/dns6/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/dns6/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.32s
+Created build/sdk-programs/tcp-owner (ABI 19, image layout 2). Build there with cargo build --release --offline.
+   Compiling genos-app v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/tcp-owner)
+   Compiling genos_abi v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/tcp-owner/sdk/abi)
+   Compiling genos-user-runtime v0.1.0 (/private/tmp/claude-501/s/779168782753/scratchpad/clones/e/build/sdk-programs/tcp-owner/sdk/runtime)
+    Finished `release` profile [optimized] target(s) in 0.24s

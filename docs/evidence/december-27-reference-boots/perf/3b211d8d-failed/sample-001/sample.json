@@ -1,0 +1,254 @@
+{
+  "data_image_initial_sha256": "776d6d04762b3822dedd488406c82e576ef268bc462400b290269c834d0c171c",
+  "cold_launch_to_input_roundtrip_ms": 1703.325375,
+  "idle_wall_seconds": 2.008251625,
+  "idle": {
+    "before": {
+      "PERF_CLOCK": {
+        "ticks": 33,
+        "timer_irqs": 33
+      },
+      "PERF_DEVICE": {
+        "keyboard_irqs": 0,
+        "mouse_irqs": 0,
+        "network_irqs": 5
+      },
+      "PERF_IDLE": {
+        "polls": 3078,
+        "wakes": 7
+      },
+      "PERF_TIME": {
+        "poll": 18871000,
+        "total": 293563000
+      },
+      "PERF_MASKED": {
+        "samples": 3772,
+        "max_tsc": 566000
+      },
+      "PERF_IRQ": {
+        "irq_samples": 38,
+        "irq_max_tsc": 138000
+      },
+      "PERF_MEMORY": {
+        "stack_bytes": 12112,
+        "reserved_dma_bytes": 28984
+      },
+      "PERF_NET": {
+        "active_streams": 0,
+        "pending_syns": 0,
+        "max_buffered": 0,
+        "queue_capacity": 8
+      },
+      "PERF_QUEUE": {
+        "rx_batch_max": 1,
+        "tx_outstanding_max": 1
+      }
+    },
+    "after": {
+      "PERF_CLOCK": {
+        "ticks": 244,
+        "timer_irqs": 244
+      },
+      "PERF_DEVICE": {
+        "keyboard_irqs": 0,
+        "mouse_irqs": 0,
+        "network_irqs": 9
+      },
+      "PERF_IDLE": {
+        "polls": 305713,
+        "wakes": 213
+      },
+      "PERF_TIME": {
+        "poll": 1754316000,
+        "total": 2351195000
+      },
+      "PERF_MASKED": {
+        "samples": 307211,
+        "max_tsc": 566000
+      },
+      "PERF_IRQ": {
+        "irq_samples": 253,
+        "irq_max_tsc": 138000
+      },
+      "PERF_MEMORY": {
+        "stack_bytes": 12112,
+        "reserved_dma_bytes": 28984
+      },
+      "PERF_NET": {
+        "active_streams": 0,
+        "pending_syns": 0,
+        "max_buffered": 0,
+        "queue_capacity": 8
+      },
+      "PERF_QUEUE": {
+        "rx_batch_max": 1,
+        "tx_outstanding_max": 1
+      }
+    },
+    "host_before": {
+      "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+      "raw_u64": [
+        18391410192882269743,
+        11924542269281272194,
+        44116755,
+        1106273,
+        0,
+        204,
+        102,
+        0,
+        170655744,
+        156337016,
+        13559397277607,
+        0
+      ],
+      "timebase_numer": 125,
+      "timebase_denom": 3,
+      "cpu_seconds": 1.8842928333333333,
+      "rss_kib": 166656.0,
+      "package_idle_wakeups": 0,
+      "interrupt_wakeups": 204
+    },
+    "host_after": {
+      "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+      "raw_u64": [
+        18391410192882269743,
+        11924542269281272194,
+        91537889,
+        1529461,
+        0,
+        605,
+        102,
+        0,
+        171081728,
+        156730256,
+        13559397277607,
+        0
+      ],
+      "timebase_numer": 125,
+      "timebase_denom": 3,
+      "cpu_seconds": 3.87780625,
+      "rss_kib": 167072.0,
+      "package_idle_wakeups": 0,
+      "interrupt_wakeups": 605
+    }
+  },
+  "idle_qemu_cpu_percent": 99.26611744515165,
+  "idle_qemu_rss_kib": 167072.0,
+  "idle_host_package_wakeups": 0,
+  "idle_host_interrupt_wakeups": 401,
+  "idle_timer_irqs": 211,
+  "idle_guest_polls": 302635,
+  "idle_guest_dispatch_wakes": 206,
+  "idle_guest_poll_tsc": 1735445000,
+  "idle_guest_loop_tsc": 2057632000,
+  "idle_guest_poll_percent": 84.3418551033421,
+  "single_key_echo_ms": 0.047584,
+  "input_command_echo_ms": 133.1125,
+  "spans_before": {
+    "CLI": {
+      "n": 311617,
+      "inner": 580000,
+      "upper": 4805000
+    },
+    "GATE": {
+      "n": 289,
+      "inner": 300000,
+      "upper": 10639000
+    },
+    "SYS": {
+      "n": 404,
+      "inner": 766000,
+      "upper": 1575000
+    },
+    "IRET": {
+      "n": 693,
+      "inner": 766000,
+      "upper": 10639000
+    },
+    "DROP": {
+      "n": 0,
+      "inner": 0,
+      "upper": 0
+    }
+  },
+  "denied_write": {
+    "wall_ms": 103.466625,
+    "lines": [
+      "write /PERF.STATUS invalid",
+      "file change denied; use /USER/FILE"
+    ],
+    "response_ns": {
+      "file change denied; use /USER/FILE": 99904458
+    }
+  },
+  "ping128_command_wall_ms": 39.046333,
+  "stream128_command_wall_ms": 720.90775,
+  "guest_probe": {
+    "ping": {
+      "wall_ms": 39.046333,
+      "lines": [
+        "perfping",
+        "PERF_BEGIN timing=host_serial_wall",
+        "PERF_SYSCALL operations=128 correct=true",
+        "PERF_OK"
+      ],
+      "response_ns": {
+        "PERF_BEGIN timing=host_serial_wall": 31705125,
+        "PERF_SYSCALL operations=128 correct=true": 33108208,
+        "PERF_OK": 34324125
+      }
+    },
+    "stream": {
+      "wall_ms": 720.90775,
+      "lines": [
+        "perfstream",
+        "PERF_STREAM_BEGIN",
+        "PERF_STREAM rounds=128 bytes=4096 correct=true",
+        "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused",
+        "PERF_OK"
+      ],
+      "response_ns": {
+        "PERF_STREAM_BEGIN": 50470375,
+        "PERF_STREAM rounds=128 bytes=4096 correct=true": 690758291,
+        "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused": 710670500,
+        "PERF_OK": 717365333
+      }
+    }
+  },
+  "storage_write_ack_ms": 158.934708,
+  "storage_reopen_read_ms": 60.475,
+  "process": {
+    "wall_ms": 73.031416,
+    "lines": [
+      "wc /USER/IN",
+      "job 1 started task=257 pid=5",
+      "lines=0 words=1 bytes=128"
+    ],
+    "response_ns": {
+      "job 1 started *": 56191208,
+      "lines=0 words=1 bytes=128": 60074458
+    }
+  },
+  "process_launch_execute_reap_ms": 169.806709,
+  "pipeline_128_bytes_ms": 380.504958,
+  "pipeline_payload_bytes_per_second": 336.39509107263723,
+  "stream_payload_bytes_per_second": 5681.725574458036,
+  "network_probe": {
+    "udp": {
+      "wall_ms": 36.608709,
+      "lines": [
+        "perfudp",
+        "PERF_UDP_BEGIN",
+        "PERF_UDP rounds=8 bytes=1024 correct=true",
+        "PERF_NET_OK"
+      ],
+      "response_ns": {
+        "PERF_UDP_BEGIN": 27726667,
+        "PERF_UDP rounds=8 bytes=1024 correct=true": 31732667,
+        "PERF_NET_OK": 32927584
+      }
+    }
+  },
+  "udp_8x128_command_wall_ms": 36.608709,
+  "udp_payload_bytes_per_second": 27971.486238424855
+}

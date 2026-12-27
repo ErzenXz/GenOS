@@ -80,7 +80,8 @@ after this transition. Previously mixed images can still have a stale v3 slot
 until the next successful save. Use `upgrade-gfs2` for a separate safe copy.
 
 Host tests interrupt each migration write and flush and inject a lost page.
-The guest probe is pending (`python3 tools/test_recovery_transfer.py --case upgrade`).
+The guest probe (`python3 tools/test_recovery_transfer.py --case upgrade`) passes
+in the [reference guest boots](VERIFICATION.md#december-27-reference-boots).
 
 | Relative sectors | Purpose |
 | --- | --- |
@@ -109,8 +110,9 @@ The offline inspector, manifest export, raw backup, read-only restore and repair
 copies the chosen slot's live payload to the other region and verifies
 both records. [Serial transfer](SERIAL_RECOVERY.md#guest-snapshot-backup-restore-and-repair)
 uses a separate static 20 KiB + 2 MiB buffer. Host tests cover full-capacity
-restore and interrupted payload writes. The full serial guest probe remains
-pending (`python3 tools/test_recovery_transfer.py --case large --timeout 3600`).
+restore and interrupted payload writes. The full serial guest probe
+(`python3 tools/test_recovery_transfer.py --case large --timeout 3600`) passes in the
+[reference guest boots](VERIFICATION.md#december-27-reference-boots).
 
 The host tests `large_volume_migrates_reopens_and_reclaims_two_mib` and
 `large_volume_faults_and_corruption_never_publish_a_mixed_generation` use
@@ -480,7 +482,7 @@ After interruption, ignore temporary names. If the final name is absent,
 retry from the retained source. If present, validate it with `select-data`
 before use. Failed selection leaves the prior record authoritative.
 Use a new name to rebuild a damaged candidate. No converter changes the
-normal boot disk. Guest boots of both conversions remain pending in
+normal boot disk. Guest boots of both conversions pass in
 `python3 tools/test_storage_selection.py`.
 
 ## Versioned GFS2 recovery selection (S2.3 prerequisite)

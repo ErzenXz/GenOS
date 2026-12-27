@@ -35,8 +35,8 @@ input syscall. It cancels the
 two stream waits, closes its ends, kills any surviving children and reaps all
 three. Whole-pipeline cancellation returns 130; each child's actual 130/137
 status is printed. The normal shell also supports [foreground input delegation
-and background records](JOBS.md#normal-shell-background-pipelines). Guest
-verification of those extensions is pending.
+and background records](JOBS.md#normal-shell-background-pipelines). Those
+extensions pass in the [reference guest boots](VERIFICATION.md#december-27-reference-boots).
 
 Admission is at most 80 printable ASCII bytes. Only unquoted/unescaped operators
 select pipeline dispatch; ordinary quoted/escaped literal operators keep the

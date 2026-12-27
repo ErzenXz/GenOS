@@ -1,0 +1,1771 @@
+{
+  "status": "passed",
+  "commit": "58b604d6d3a03ce605f76eccdba40fcee9aa261a",
+  "source_clean": true,
+  "samples": [
+    {
+      "data_image_initial_sha256": "776d6d04762b3822dedd488406c82e576ef268bc462400b290269c834d0c171c",
+      "cold_launch_to_input_roundtrip_ms": 1669.432334,
+      "idle_wall_seconds": 2.010120459,
+      "idle": {
+        "before": {
+          "PERF_CLOCK": {
+            "ticks": 32,
+            "timer_irqs": 32
+          },
+          "PERF_DEVICE": {
+            "keyboard_irqs": 0,
+            "mouse_irqs": 0,
+            "network_irqs": 5
+          },
+          "PERF_IDLE": {
+            "polls": 2369,
+            "wakes": 6
+          },
+          "PERF_TIME": {
+            "poll": 14971000,
+            "total": 286911000
+          },
+          "PERF_MASKED": {
+            "samples": 3066,
+            "max_tsc": 615000
+          },
+          "PERF_IRQ": {
+            "irq_samples": 37,
+            "irq_max_tsc": 123000
+          },
+          "PERF_MEMORY": {
+            "stack_bytes": 12112,
+            "reserved_dma_bytes": 28984
+          },
+          "PERF_NET": {
+            "active_streams": 0,
+            "pending_syns": 0,
+            "max_buffered": 0,
+            "queue_capacity": 8
+          },
+          "PERF_QUEUE": {
+            "rx_batch_max": 1,
+            "tx_outstanding_max": 1
+          }
+        },
+        "after": {
+          "PERF_CLOCK": {
+            "ticks": 243,
+            "timer_irqs": 243
+          },
+          "PERF_DEVICE": {
+            "keyboard_irqs": 0,
+            "mouse_irqs": 0,
+            "network_irqs": 9
+          },
+          "PERF_IDLE": {
+            "polls": 304974,
+            "wakes": 212
+          },
+          "PERF_TIME": {
+            "poll": 1755165000,
+            "total": 2344137000
+          },
+          "PERF_MASKED": {
+            "samples": 306475,
+            "max_tsc": 615000
+          },
+          "PERF_IRQ": {
+            "irq_samples": 252,
+            "irq_max_tsc": 123000
+          },
+          "PERF_MEMORY": {
+            "stack_bytes": 12112,
+            "reserved_dma_bytes": 28984
+          },
+          "PERF_NET": {
+            "active_streams": 0,
+            "pending_syns": 0,
+            "max_buffered": 0,
+            "queue_capacity": 8
+          },
+          "PERF_QUEUE": {
+            "rx_batch_max": 1,
+            "tx_outstanding_max": 1
+          }
+        },
+        "host_before": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            43922135,
+            908630,
+            0,
+            197,
+            101,
+            0,
+            169787392,
+            155468664,
+            13564497066389,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 1.8679485416666668,
+          "rss_kib": 165808.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 197
+        },
+        "host_after": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            91921017,
+            1190242,
+            0,
+            599,
+            101,
+            0,
+            170246144,
+            155911080,
+            13564497066389,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 3.8796357916666664,
+          "rss_kib": 166256.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 599
+        }
+      },
+      "idle_qemu_cpu_percent": 100.07794512975501,
+      "idle_qemu_rss_kib": 166256.0,
+      "idle_host_package_wakeups": 0,
+      "idle_host_interrupt_wakeups": 402,
+      "idle_timer_irqs": 211,
+      "idle_guest_polls": 302605,
+      "idle_guest_dispatch_wakes": 206,
+      "idle_guest_poll_tsc": 1740194000,
+      "idle_guest_loop_tsc": 2057226000,
+      "idle_guest_poll_percent": 84.58934506952566,
+      "single_key_echo_ms": 0.039209,
+      "input_command_echo_ms": 128.0655,
+      "spans_before": {
+        "CLI": {
+          "n": 311267,
+          "inner": 632000,
+          "upper": 5347000
+        },
+        "GATE": {
+          "n": 287,
+          "inner": 275000,
+          "upper": 9955000
+        },
+        "SYS": {
+          "n": 404,
+          "inner": 722000,
+          "upper": 1584000
+        },
+        "IRET": {
+          "n": 691,
+          "inner": 722000,
+          "upper": 9955000
+        },
+        "DROP": {
+          "n": 0,
+          "inner": 0,
+          "upper": 0
+        }
+      },
+      "denied_write": {
+        "wall_ms": 101.123084,
+        "lines": [
+          "write /PERF.STATUS invalid",
+          "file change denied; use /USER/FILE"
+        ],
+        "response_ns": {
+          "file change denied; use /USER/FILE": 97467125
+        }
+      },
+      "ping128_command_wall_ms": 40.148125,
+      "stream128_command_wall_ms": 719.831333,
+      "guest_probe": {
+        "ping": {
+          "wall_ms": 40.148125,
+          "lines": [
+            "perfping",
+            "PERF_BEGIN timing=host_serial_wall",
+            "PERF_SYSCALL operations=128 correct=true",
+            "PERF_OK"
+          ],
+          "response_ns": {
+            "PERF_BEGIN timing=host_serial_wall": 31484083,
+            "PERF_SYSCALL operations=128 correct=true": 32936125,
+            "PERF_OK": 34102291
+          }
+        },
+        "stream": {
+          "wall_ms": 719.831333,
+          "lines": [
+            "perfstream",
+            "PERF_STREAM_BEGIN",
+            "PERF_STREAM rounds=128 bytes=4096 correct=true",
+            "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused",
+            "PERF_OK"
+          ],
+          "response_ns": {
+            "PERF_STREAM_BEGIN": 49159041,
+            "PERF_STREAM rounds=128 bytes=4096 correct=true": 689561916,
+            "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused": 710582416,
+            "PERF_OK": 716331333
+          }
+        }
+      },
+      "storage_write_ack_ms": 163.177958,
+      "storage_reopen_read_ms": 58.16875,
+      "process": {
+        "wall_ms": 72.742166,
+        "lines": [
+          "wc /USER/IN",
+          "job 1 started task=257 pid=5",
+          "lines=0 words=1 bytes=128"
+        ],
+        "response_ns": {
+          "job 1 started *": 55659416,
+          "lines=0 words=1 bytes=128": 59563333
+        }
+      },
+      "process_launch_execute_reap_ms": 166.749667,
+      "pipeline_128_bytes_ms": 371.828333,
+      "pipeline_payload_bytes_per_second": 344.24488033836843,
+      "stream_payload_bytes_per_second": 5690.221878685573,
+      "network_probe": {
+        "udp": {
+          "wall_ms": 35.905208,
+          "lines": [
+            "perfudp",
+            "PERF_UDP_BEGIN",
+            "PERF_UDP rounds=8 bytes=1024 correct=true",
+            "PERF_NET_OK"
+          ],
+          "response_ns": {
+            "PERF_UDP_BEGIN": 26766083,
+            "PERF_UDP rounds=8 bytes=1024 correct=true": 31146792,
+            "PERF_NET_OK": 32355542
+          }
+        },
+        "tcp": {
+          "wall_ms": 39.52875,
+          "lines": [
+            "perftcp",
+            "PERF_TCP_BEGIN",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "PERF_TCP rounds=8 bytes=1024 correct=true",
+            "PERF_NET_OK"
+          ],
+          "response_ns": {
+            "PERF_TCP_BEGIN": 26978208,
+            "PERF_TCP rounds=8 bytes=1024 correct=true": 34495125,
+            "PERF_NET_OK": 36061250
+          }
+        }
+      },
+      "udp_8x128_command_wall_ms": 35.905208,
+      "udp_payload_bytes_per_second": 28519.539560946145,
+      "tcp_8x128_command_wall_ms": 39.52875,
+      "tcp_payload_bytes_per_second": 25905.195585491572,
+      "network_host_samples": {
+        "before": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            142569493,
+            1767660,
+            0,
+            1089,
+            101,
+            0,
+            173326336,
+            158991272,
+            13564497066389,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 6.014048041666667,
+          "rss_kib": 169264.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 1089
+        },
+        "after": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            144335170,
+            1859570,
+            0,
+            1104,
+            101,
+            0,
+            175292416,
+            160940968,
+            13564497066389,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 6.0914475,
+          "rss_kib": 171184.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 1104
+        }
+      },
+      "network_qemu_cpu_seconds": 0.07739945833333284,
+      "resource_baseline": {
+        "total": 113455,
+        "live": 1287,
+        "free": 112168
+      },
+      "resource_after": {
+        "total": 113455,
+        "live": 1287,
+        "free": 112168
+      },
+      "spans_after": {
+        "CLI": {
+          "n": 402824,
+          "inner": 2804000,
+          "upper": 7805000
+        },
+        "GATE": {
+          "n": 574,
+          "inner": 275000,
+          "upper": 9955000
+        },
+        "SYS": {
+          "n": 1447,
+          "inner": 722000,
+          "upper": 1584000
+        },
+        "IRET": {
+          "n": 2021,
+          "inner": 722000,
+          "upper": 9955000
+        },
+        "DROP": {
+          "n": 3,
+          "inner": 2749000,
+          "upper": 2903000
+        }
+      },
+      "span_cli_count": 91557,
+      "span_cli_inner_max_tsc": 2804000,
+      "span_cli_upper_max_tsc": 7805000,
+      "span_gate_count": 287,
+      "span_gate_inner_max_tsc": 275000,
+      "span_gate_upper_max_tsc": 9955000,
+      "span_sys_count": 1043,
+      "span_sys_inner_max_tsc": 722000,
+      "span_sys_upper_max_tsc": 1584000,
+      "span_iret_count": 1330,
+      "span_iret_inner_max_tsc": 722000,
+      "span_iret_upper_max_tsc": 9955000,
+      "span_drop_count": 3,
+      "span_drop_inner_max_tsc": 2749000,
+      "span_drop_upper_max_tsc": 2903000,
+      "final_metrics": {
+        "PERF_CLOCK": {
+          "ticks": 478,
+          "timer_irqs": 478
+        },
+        "PERF_DEVICE": {
+          "keyboard_irqs": 0,
+          "mouse_irqs": 0,
+          "network_irqs": 105
+        },
+        "PERF_IDLE": {
+          "polls": 397744,
+          "wakes": 342
+        },
+        "PERF_TIME": {
+          "poll": 2308271000,
+          "total": 4673471000
+        },
+        "PERF_MASKED": {
+          "samples": 404010,
+          "max_tsc": 2786000
+        },
+        "PERF_IRQ": {
+          "irq_samples": 583,
+          "irq_max_tsc": 123000
+        },
+        "PERF_MEMORY": {
+          "stack_bytes": 12112,
+          "reserved_dma_bytes": 28984
+        },
+        "PERF_NET": {
+          "active_streams": 0,
+          "pending_syns": 0,
+          "max_buffered": 0,
+          "queue_capacity": 8
+        },
+        "PERF_QUEUE": {
+          "rx_batch_max": 2,
+          "tx_outstanding_max": 1
+        }
+      },
+      "guest_live_frames": 1287,
+      "masked_callback_samples": 404010,
+      "masked_callback_max_tsc": 2786000,
+      "irq_callback_max_tsc": 123000,
+      "rx_batch_high_water": 2,
+      "tx_outstanding_high_water": 1,
+      "network_stack_bytes": 12112,
+      "network_reserved_dma_bytes": 28984,
+      "warm_guest_reboot_to_input_roundtrip_ms": 2051.38525,
+      "post_reboot_memory": {
+        "total": 113456,
+        "live": 1288,
+        "free": 112168
+      },
+      "data_image_final_sha256": "b1ba7051ea7af9c53b982e8e432575d9ccddd65645026130c34f239f30bd3dbe"
+    },
+    {
+      "data_image_initial_sha256": "776d6d04762b3822dedd488406c82e576ef268bc462400b290269c834d0c171c",
+      "cold_launch_to_input_roundtrip_ms": 1650.6975,
+      "idle_wall_seconds": 2.004199709,
+      "idle": {
+        "before": {
+          "PERF_CLOCK": {
+            "ticks": 32,
+            "timer_irqs": 32
+          },
+          "PERF_DEVICE": {
+            "keyboard_irqs": 0,
+            "mouse_irqs": 0,
+            "network_irqs": 5
+          },
+          "PERF_IDLE": {
+            "polls": 3806,
+            "wakes": 8
+          },
+          "PERF_TIME": {
+            "poll": 22560000,
+            "total": 285846000
+          },
+          "PERF_MASKED": {
+            "samples": 4506,
+            "max_tsc": 628000
+          },
+          "PERF_IRQ": {
+            "irq_samples": 37,
+            "irq_max_tsc": 117000
+          },
+          "PERF_MEMORY": {
+            "stack_bytes": 12112,
+            "reserved_dma_bytes": 28984
+          },
+          "PERF_NET": {
+            "active_streams": 0,
+            "pending_syns": 0,
+            "max_buffered": 0,
+            "queue_capacity": 8
+          },
+          "PERF_QUEUE": {
+            "rx_batch_max": 1,
+            "tx_outstanding_max": 1
+          }
+        },
+        "after": {
+          "PERF_CLOCK": {
+            "ticks": 242,
+            "timer_irqs": 242
+          },
+          "PERF_DEVICE": {
+            "keyboard_irqs": 0,
+            "mouse_irqs": 0,
+            "network_irqs": 9
+          },
+          "PERF_IDLE": {
+            "polls": 322309,
+            "wakes": 213
+          },
+          "PERF_TIME": {
+            "poll": 1770267000,
+            "total": 2338115000
+          },
+          "PERF_MASKED": {
+            "samples": 323810,
+            "max_tsc": 628000
+          },
+          "PERF_IRQ": {
+            "irq_samples": 251,
+            "irq_max_tsc": 117000
+          },
+          "PERF_MEMORY": {
+            "stack_bytes": 12112,
+            "reserved_dma_bytes": 28984
+          },
+          "PERF_NET": {
+            "active_streams": 0,
+            "pending_syns": 0,
+            "max_buffered": 0,
+            "queue_capacity": 8
+          },
+          "PERF_QUEUE": {
+            "rx_batch_max": 1,
+            "tx_outstanding_max": 1
+          }
+        },
+        "host_before": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            43438617,
+            972356,
+            0,
+            199,
+            101,
+            0,
+            171687936,
+            157385616,
+            13564705135365,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 1.8504572083333333,
+          "rss_kib": 167664.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 199
+        },
+        "host_after": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            91364959,
+            1185804,
+            0,
+            600,
+            101,
+            0,
+            172146688,
+            157828032,
+            13564705135365,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 3.8562817916666665,
+          "rss_kib": 168112.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 600
+        }
+      },
+      "idle_qemu_cpu_percent": 100.0810734741671,
+      "idle_qemu_rss_kib": 168112.0,
+      "idle_host_package_wakeups": 0,
+      "idle_host_interrupt_wakeups": 401,
+      "idle_timer_irqs": 210,
+      "idle_guest_polls": 318503,
+      "idle_guest_dispatch_wakes": 205,
+      "idle_guest_poll_tsc": 1747707000,
+      "idle_guest_loop_tsc": 2052269000,
+      "idle_guest_poll_percent": 85.15974270429462,
+      "single_key_echo_ms": 0.040167,
+      "input_command_echo_ms": 125.415459,
+      "spans_before": {
+        "CLI": {
+          "n": 327950,
+          "inner": 650000,
+          "upper": 7621000
+        },
+        "GATE": {
+          "n": 285,
+          "inner": 264000,
+          "upper": 10207000
+        },
+        "SYS": {
+          "n": 404,
+          "inner": 661000,
+          "upper": 1422000
+        },
+        "IRET": {
+          "n": 689,
+          "inner": 661000,
+          "upper": 10207000
+        },
+        "DROP": {
+          "n": 0,
+          "inner": 0,
+          "upper": 0
+        }
+      },
+      "denied_write": {
+        "wall_ms": 100.288709,
+        "lines": [
+          "write /PERF.STATUS invalid",
+          "file change denied; use /USER/FILE"
+        ],
+        "response_ns": {
+          "file change denied; use /USER/FILE": 92878959
+        }
+      },
+      "ping128_command_wall_ms": 41.38625,
+      "stream128_command_wall_ms": 712.271292,
+      "guest_probe": {
+        "ping": {
+          "wall_ms": 41.38625,
+          "lines": [
+            "perfping",
+            "PERF_BEGIN timing=host_serial_wall",
+            "PERF_SYSCALL operations=128 correct=true",
+            "PERF_OK"
+          ],
+          "response_ns": {
+            "PERF_BEGIN timing=host_serial_wall": 29887167,
+            "PERF_SYSCALL operations=128 correct=true": 31227000,
+            "PERF_OK": 32398250
+          }
+        },
+        "stream": {
+          "wall_ms": 712.271292,
+          "lines": [
+            "perfstream",
+            "PERF_STREAM_BEGIN",
+            "PERF_STREAM rounds=128 bytes=4096 correct=true",
+            "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused",
+            "PERF_OK"
+          ],
+          "response_ns": {
+            "PERF_STREAM_BEGIN": 42926375,
+            "PERF_STREAM rounds=128 bytes=4096 correct=true": 680858042,
+            "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused": 701692125,
+            "PERF_OK": 708964167
+          }
+        }
+      },
+      "storage_write_ack_ms": 156.699125,
+      "storage_reopen_read_ms": 54.77475,
+      "process": {
+        "wall_ms": 70.87175,
+        "lines": [
+          "wc /USER/IN",
+          "job 1 started task=257 pid=5",
+          "lines=0 words=1 bytes=128"
+        ],
+        "response_ns": {
+          "job 1 started *": 54015125,
+          "lines=0 words=1 bytes=128": 57850125
+        }
+      },
+      "process_launch_execute_reap_ms": 165.286833,
+      "pipeline_128_bytes_ms": 371.937875,
+      "pipeline_payload_bytes_per_second": 344.14349439405703,
+      "stream_payload_bytes_per_second": 5750.617841832098,
+      "network_probe": {
+        "udp": {
+          "wall_ms": 35.583,
+          "lines": [
+            "perfudp",
+            "PERF_UDP_BEGIN",
+            "PERF_UDP rounds=8 bytes=1024 correct=true",
+            "PERF_NET_OK"
+          ],
+          "response_ns": {
+            "PERF_UDP_BEGIN": 27284209,
+            "PERF_UDP rounds=8 bytes=1024 correct=true": 30923500,
+            "PERF_NET_OK": 32106500
+          }
+        },
+        "tcp": {
+          "wall_ms": 39.232834,
+          "lines": [
+            "perftcp",
+            "PERF_TCP_BEGIN",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "PERF_TCP rounds=8 bytes=1024 correct=true",
+            "PERF_NET_OK"
+          ],
+          "response_ns": {
+            "PERF_TCP_BEGIN": 26681167,
+            "PERF_TCP rounds=8 bytes=1024 correct=true": 34181000,
+            "PERF_NET_OK": 35764459
+          }
+        }
+      },
+      "udp_8x128_command_wall_ms": 35.583,
+      "udp_payload_bytes_per_second": 28777.787145547034,
+      "tcp_8x128_command_wall_ms": 39.232834,
+      "tcp_payload_bytes_per_second": 26100.587074591658,
+      "network_host_samples": {
+        "before": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            141294020,
+            1681443,
+            0,
+            1091,
+            101,
+            0,
+            175423488,
+            161104832,
+            13564705135365,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 5.957310958333333,
+          "rss_kib": 171312.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 1091
+        },
+        "after": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            143053529,
+            1760640,
+            0,
+            1108,
+            101,
+            0,
+            176832512,
+            162513880,
+            13564705135365,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 6.033923708333333,
+          "rss_kib": 172688.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 1108
+        }
+      },
+      "network_qemu_cpu_seconds": 0.07661274999999979,
+      "resource_baseline": {
+        "total": 113455,
+        "live": 1287,
+        "free": 112168
+      },
+      "resource_after": {
+        "total": 113455,
+        "live": 1287,
+        "free": 112168
+      },
+      "spans_after": {
+        "CLI": {
+          "n": 425386,
+          "inner": 2493000,
+          "upper": 7621000
+        },
+        "GATE": {
+          "n": 569,
+          "inner": 264000,
+          "upper": 10207000
+        },
+        "SYS": {
+          "n": 1447,
+          "inner": 661000,
+          "upper": 1422000
+        },
+        "IRET": {
+          "n": 2016,
+          "inner": 661000,
+          "upper": 10207000
+        },
+        "DROP": {
+          "n": 3,
+          "inner": 2445000,
+          "upper": 2574000
+        }
+      },
+      "span_cli_count": 97436,
+      "span_cli_inner_max_tsc": 2493000,
+      "span_cli_upper_max_tsc": 7621000,
+      "span_gate_count": 284,
+      "span_gate_inner_max_tsc": 264000,
+      "span_gate_upper_max_tsc": 10207000,
+      "span_sys_count": 1043,
+      "span_sys_inner_max_tsc": 661000,
+      "span_sys_upper_max_tsc": 1422000,
+      "span_iret_count": 1327,
+      "span_iret_inner_max_tsc": 661000,
+      "span_iret_upper_max_tsc": 10207000,
+      "span_drop_count": 3,
+      "span_drop_inner_max_tsc": 2445000,
+      "span_drop_upper_max_tsc": 2574000,
+      "final_metrics": {
+        "PERF_CLOCK": {
+          "ticks": 473,
+          "timer_irqs": 473
+        },
+        "PERF_DEVICE": {
+          "keyboard_irqs": 0,
+          "mouse_irqs": 0,
+          "network_irqs": 105
+        },
+        "PERF_IDLE": {
+          "polls": 420738,
+          "wakes": 344
+        },
+        "PERF_TIME": {
+          "poll": 2338878000,
+          "total": 4624632000
+        },
+        "PERF_MASKED": {
+          "samples": 427004,
+          "max_tsc": 2477000
+        },
+        "PERF_IRQ": {
+          "irq_samples": 578,
+          "irq_max_tsc": 117000
+        },
+        "PERF_MEMORY": {
+          "stack_bytes": 12112,
+          "reserved_dma_bytes": 28984
+        },
+        "PERF_NET": {
+          "active_streams": 0,
+          "pending_syns": 0,
+          "max_buffered": 0,
+          "queue_capacity": 8
+        },
+        "PERF_QUEUE": {
+          "rx_batch_max": 2,
+          "tx_outstanding_max": 1
+        }
+      },
+      "guest_live_frames": 1287,
+      "masked_callback_samples": 427004,
+      "masked_callback_max_tsc": 2477000,
+      "irq_callback_max_tsc": 117000,
+      "rx_batch_high_water": 2,
+      "tx_outstanding_high_water": 1,
+      "network_stack_bytes": 12112,
+      "network_reserved_dma_bytes": 28984,
+      "warm_guest_reboot_to_input_roundtrip_ms": 2057.860209,
+      "post_reboot_memory": {
+        "total": 113456,
+        "live": 1288,
+        "free": 112168
+      },
+      "data_image_final_sha256": "b1ba7051ea7af9c53b982e8e432575d9ccddd65645026130c34f239f30bd3dbe"
+    },
+    {
+      "data_image_initial_sha256": "776d6d04762b3822dedd488406c82e576ef268bc462400b290269c834d0c171c",
+      "cold_launch_to_input_roundtrip_ms": 1723.753041,
+      "idle_wall_seconds": 2.005011875,
+      "idle": {
+        "before": {
+          "PERF_CLOCK": {
+            "ticks": 36,
+            "timer_irqs": 36
+          },
+          "PERF_DEVICE": {
+            "keyboard_irqs": 0,
+            "mouse_irqs": 0,
+            "network_irqs": 5
+          },
+          "PERF_IDLE": {
+            "polls": 3023,
+            "wakes": 6
+          },
+          "PERF_TIME": {
+            "poll": 19843000,
+            "total": 317369000
+          },
+          "PERF_MASKED": {
+            "samples": 3720,
+            "max_tsc": 643000
+          },
+          "PERF_IRQ": {
+            "irq_samples": 41,
+            "irq_max_tsc": 143000
+          },
+          "PERF_MEMORY": {
+            "stack_bytes": 12112,
+            "reserved_dma_bytes": 28984
+          },
+          "PERF_NET": {
+            "active_streams": 0,
+            "pending_syns": 0,
+            "max_buffered": 0,
+            "queue_capacity": 8
+          },
+          "PERF_QUEUE": {
+            "rx_batch_max": 1,
+            "tx_outstanding_max": 1
+          }
+        },
+        "after": {
+          "PERF_CLOCK": {
+            "ticks": 247,
+            "timer_irqs": 247
+          },
+          "PERF_DEVICE": {
+            "keyboard_irqs": 0,
+            "mouse_irqs": 0,
+            "network_irqs": 9
+          },
+          "PERF_IDLE": {
+            "polls": 310319,
+            "wakes": 211
+          },
+          "PERF_TIME": {
+            "poll": 1753022000,
+            "total": 2374972000
+          },
+          "PERF_MASKED": {
+            "samples": 311817,
+            "max_tsc": 643000
+          },
+          "PERF_IRQ": {
+            "irq_samples": 256,
+            "irq_max_tsc": 143000
+          },
+          "PERF_MEMORY": {
+            "stack_bytes": 12112,
+            "reserved_dma_bytes": 28984
+          },
+          "PERF_NET": {
+            "active_streams": 0,
+            "pending_syns": 0,
+            "max_buffered": 0,
+            "queue_capacity": 8
+          },
+          "PERF_QUEUE": {
+            "rx_batch_max": 1,
+            "tx_outstanding_max": 1
+          }
+        },
+        "host_before": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            44284224,
+            917480,
+            0,
+            211,
+            101,
+            0,
+            172851200,
+            158532472,
+            13564911788786,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 1.8834043333333332,
+          "rss_kib": 168800.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 211
+        },
+        "host_after": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            91775840,
+            1303348,
+            0,
+            611,
+            101,
+            0,
+            173326336,
+            158974864,
+            13564911788786,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 3.8782995,
+          "rss_kib": 169264.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 611
+        }
+      },
+      "idle_qemu_cpu_percent": 99.49542900670683,
+      "idle_qemu_rss_kib": 169264.0,
+      "idle_host_package_wakeups": 0,
+      "idle_host_interrupt_wakeups": 400,
+      "idle_timer_irqs": 211,
+      "idle_guest_polls": 307296,
+      "idle_guest_dispatch_wakes": 205,
+      "idle_guest_poll_tsc": 1733179000,
+      "idle_guest_loop_tsc": 2057603000,
+      "idle_guest_poll_percent": 84.23291567906928,
+      "single_key_echo_ms": 0.072167,
+      "input_command_echo_ms": 133.774541,
+      "spans_before": {
+        "CLI": {
+          "n": 316407,
+          "inner": 679000,
+          "upper": 8373000
+        },
+        "GATE": {
+          "n": 292,
+          "inner": 329000,
+          "upper": 8769000
+        },
+        "SYS": {
+          "n": 404,
+          "inner": 732000,
+          "upper": 1545000
+        },
+        "IRET": {
+          "n": 696,
+          "inner": 732000,
+          "upper": 8769000
+        },
+        "DROP": {
+          "n": 0,
+          "inner": 0,
+          "upper": 0
+        }
+      },
+      "denied_write": {
+        "wall_ms": 102.671292,
+        "lines": [
+          "write /PERF.STATUS invalid",
+          "file change denied; use /USER/FILE"
+        ],
+        "response_ns": {
+          "file change denied; use /USER/FILE": 99016375
+        }
+      },
+      "ping128_command_wall_ms": 38.252292,
+      "stream128_command_wall_ms": 722.229583,
+      "guest_probe": {
+        "ping": {
+          "wall_ms": 38.252292,
+          "lines": [
+            "perfping",
+            "PERF_BEGIN timing=host_serial_wall",
+            "PERF_SYSCALL operations=128 correct=true",
+            "PERF_OK"
+          ],
+          "response_ns": {
+            "PERF_BEGIN timing=host_serial_wall": 31145542,
+            "PERF_SYSCALL operations=128 correct=true": 32569917,
+            "PERF_OK": 33907209
+          }
+        },
+        "stream": {
+          "wall_ms": 722.229583,
+          "lines": [
+            "perfstream",
+            "PERF_STREAM_BEGIN",
+            "PERF_STREAM rounds=128 bytes=4096 correct=true",
+            "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused",
+            "PERF_OK"
+          ],
+          "response_ns": {
+            "PERF_STREAM_BEGIN": 51657500,
+            "PERF_STREAM rounds=128 bytes=4096 correct=true": 692152541,
+            "PERF_CHECKS capacity=32 full=blocked empty=blocked stale=denied cleanup=reused": 711773916,
+            "PERF_OK": 718622875
+          }
+        }
+      },
+      "storage_write_ack_ms": 166.255792,
+      "storage_reopen_read_ms": 63.641291,
+      "process": {
+        "wall_ms": 71.4245,
+        "lines": [
+          "wc /USER/IN",
+          "job 1 started task=257 pid=5",
+          "lines=0 words=1 bytes=128"
+        ],
+        "response_ns": {
+          "job 1 started *": 56525667,
+          "lines=0 words=1 bytes=128": 60571250
+        }
+      },
+      "process_launch_execute_reap_ms": 169.37225,
+      "pipeline_128_bytes_ms": 378.568709,
+      "pipeline_payload_bytes_per_second": 338.1156364933479,
+      "stream_payload_bytes_per_second": 5671.326814094237,
+      "network_probe": {
+        "udp": {
+          "wall_ms": 37.837583,
+          "lines": [
+            "perfudp",
+            "PERF_UDP_BEGIN",
+            "PERF_UDP rounds=8 bytes=1024 correct=true",
+            "PERF_NET_OK"
+          ],
+          "response_ns": {
+            "PERF_UDP_BEGIN": 28319708,
+            "PERF_UDP rounds=8 bytes=1024 correct=true": 33011583,
+            "PERF_NET_OK": 34223708
+          }
+        },
+        "tcp": {
+          "wall_ms": 41.768625,
+          "lines": [
+            "perftcp",
+            "PERF_TCP_BEGIN",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "TCP_CONNECT_READY",
+            "TCP_DATA_READY",
+            "TCP_CLOSE_READY",
+            "PERF_TCP rounds=8 bytes=1024 correct=true",
+            "PERF_NET_OK"
+          ],
+          "response_ns": {
+            "PERF_TCP_BEGIN": 28332083,
+            "PERF_TCP rounds=8 bytes=1024 correct=true": 36474125,
+            "PERF_NET_OK": 38200541
+          }
+        }
+      },
+      "udp_8x128_command_wall_ms": 37.837583,
+      "udp_payload_bytes_per_second": 27063.039412427584,
+      "tcp_8x128_command_wall_ms": 41.768625,
+      "tcp_payload_bytes_per_second": 24516.009325181283,
+      "network_host_samples": {
+        "before": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            142795456,
+            2044395,
+            0,
+            1109,
+            101,
+            0,
+            176472064,
+            162120592,
+            13564911788786,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 6.034993791666667,
+          "rss_kib": 172336.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 1109
+        },
+        "after": {
+          "method": "proc_pid_rusage RUSAGE_INFO_V0; Mach absolute time",
+          "raw_u64": [
+            18391410192882269743,
+            11924542269281272194,
+            144634203,
+            2149108,
+            0,
+            1125,
+            101,
+            0,
+            177356800,
+            162988944,
+            13564911788786,
+            0
+          ],
+          "timebase_numer": 125,
+          "timebase_denom": 3,
+          "cpu_seconds": 6.115971291666667,
+          "rss_kib": 173200.0,
+          "package_idle_wakeups": 0,
+          "interrupt_wakeups": 1125
+        }
+      },
+      "network_qemu_cpu_seconds": 0.08097749999999948,
+      "resource_baseline": {
+        "total": 113455,
+        "live": 1287,
+        "free": 112168
+      },
+      "resource_after": {
+        "total": 113455,
+        "live": 1287,
+        "free": 112168
+      },
+      "spans_after": {
+        "CLI": {
+          "n": 407119,
+          "inner": 2697000,
+          "upper": 8432000
+        },
+        "GATE": {
+          "n": 581,
+          "inner": 329000,
+          "upper": 9277000
+        },
+        "SYS": {
+          "n": 1447,
+          "inner": 732000,
+          "upper": 1545000
+        },
+        "IRET": {
+          "n": 2028,
+          "inner": 732000,
+          "upper": 9277000
+        },
+        "DROP": {
+          "n": 3,
+          "inner": 2648000,
+          "upper": 2790000
+        }
+      },
+      "span_cli_count": 90712,
+      "span_cli_inner_max_tsc": 2697000,
+      "span_cli_upper_max_tsc": 8432000,
+      "span_gate_count": 289,
+      "span_gate_inner_max_tsc": 329000,
+      "span_gate_upper_max_tsc": 9277000,
+      "span_sys_count": 1043,
+      "span_sys_inner_max_tsc": 732000,
+      "span_sys_upper_max_tsc": 1545000,
+      "span_iret_count": 1332,
+      "span_iret_inner_max_tsc": 732000,
+      "span_iret_upper_max_tsc": 9277000,
+      "span_drop_count": 3,
+      "span_drop_inner_max_tsc": 2648000,
+      "span_drop_upper_max_tsc": 2790000,
+      "final_metrics": {
+        "PERF_CLOCK": {
+          "ticks": 485,
+          "timer_irqs": 485
+        },
+        "PERF_DEVICE": {
+          "keyboard_irqs": 0,
+          "mouse_irqs": 0,
+          "network_irqs": 105
+        },
+        "PERF_IDLE": {
+          "polls": 401724,
+          "wakes": 343
+        },
+        "PERF_TIME": {
+          "poll": 2298743000,
+          "total": 4739535000
+        },
+        "PERF_MASKED": {
+          "samples": 407993,
+          "max_tsc": 2681000
+        },
+        "PERF_IRQ": {
+          "irq_samples": 590,
+          "irq_max_tsc": 143000
+        },
+        "PERF_MEMORY": {
+          "stack_bytes": 12112,
+          "reserved_dma_bytes": 28984
+        },
+        "PERF_NET": {
+          "active_streams": 0,
+          "pending_syns": 0,
+          "max_buffered": 0,
+          "queue_capacity": 8
+        },
+        "PERF_QUEUE": {
+          "rx_batch_max": 2,
+          "tx_outstanding_max": 1
+        }
+      },
+      "guest_live_frames": 1287,
+      "masked_callback_samples": 407993,
+      "masked_callback_max_tsc": 2681000,
+      "irq_callback_max_tsc": 143000,
+      "rx_batch_high_water": 2,
+      "tx_outstanding_high_water": 1,
+      "network_stack_bytes": 12112,
+      "network_reserved_dma_bytes": 28984,
+      "warm_guest_reboot_to_input_roundtrip_ms": 2120.659417,
+      "post_reboot_memory": {
+        "total": 113456,
+        "live": 1288,
+        "free": 112168
+      },
+      "data_image_final_sha256": "b1ba7051ea7af9c53b982e8e432575d9ccddd65645026130c34f239f30bd3dbe"
+    }
+  ],
+  "host": {
+    "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "machdep.cpu.brand_string": "Apple M4 Pro",
+    "hw.model": "Mac16,7",
+    "hw.memsize": 51539607552
+  },
+  "profile": "genos-q35-tcg-v4-perf-release-v2",
+  "clock": "host monotonic serial wall; raw TCG TSC only in snapshots",
+  "cache_policy": "cold=fresh QEMU process/fresh seeded disk; warm=guest reboot/same process+disk; host caches not evicted",
+  "idle_policy": "guest poll TSC and dispatch resumptions include snapshot commands; no HLT; host QEMU CPU/RSS",
+  "budgets": {
+    "seconds_per_response": 120,
+    "serial_bytes_per_vm": 1048576,
+    "idle_seconds": 2,
+    "samples": 3,
+    "span_upper_tsc": null
+  },
+  "failures": [],
+  "environment": {
+    "reference_profile": "genos-q35-tcg-v4",
+    "reference_environment_match": true,
+    "execution_profile": "genos-q35-tcg-v4",
+    "cpu_backend": "tcg",
+    "cpu_model": "qemu64-v1,smep=on,smap=on",
+    "accelerator": "tcg,thread=single",
+    "reference_mismatches": [],
+    "firmware_path": "/Users/erzenkrasniqi/.genos-codex/qemu-11.1.2/share/qemu/edk2-x86_64-code.fd",
+    "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+    "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+  },
+  "image_sha256": "0376cf0b1cfe66470f81f347a3de32e69084bded8fc9d2c47ee6daf45d16b7cb",
+  "spread": {
+    "cold_launch_to_input_roundtrip_ms": {
+      "n": 3,
+      "min": 1650.6975,
+      "median": 1669.432334,
+      "max": 1723.753041,
+      "range": 73.05554099999995
+    },
+    "idle_wall_seconds": {
+      "n": 3,
+      "min": 2.004199709,
+      "median": 2.005011875,
+      "max": 2.010120459,
+      "range": 0.00592075000000003
+    },
+    "idle_qemu_cpu_percent": {
+      "n": 3,
+      "min": 99.49542900670683,
+      "median": 100.07794512975501,
+      "max": 100.0810734741671,
+      "range": 0.5856444674602699
+    },
+    "idle_qemu_rss_kib": {
+      "n": 3,
+      "min": 166256.0,
+      "median": 168112.0,
+      "max": 169264.0,
+      "range": 3008.0
+    },
+    "idle_host_package_wakeups": {
+      "n": 3,
+      "min": 0,
+      "median": 0,
+      "max": 0,
+      "range": 0
+    },
+    "idle_host_interrupt_wakeups": {
+      "n": 3,
+      "min": 400,
+      "median": 401,
+      "max": 402,
+      "range": 2
+    },
+    "idle_timer_irqs": {
+      "n": 3,
+      "min": 210,
+      "median": 211,
+      "max": 211,
+      "range": 1
+    },
+    "idle_guest_polls": {
+      "n": 3,
+      "min": 302605,
+      "median": 307296,
+      "max": 318503,
+      "range": 15898
+    },
+    "idle_guest_dispatch_wakes": {
+      "n": 3,
+      "min": 205,
+      "median": 205,
+      "max": 206,
+      "range": 1
+    },
+    "idle_guest_poll_tsc": {
+      "n": 3,
+      "min": 1733179000,
+      "median": 1740194000,
+      "max": 1747707000,
+      "range": 14528000
+    },
+    "idle_guest_loop_tsc": {
+      "n": 3,
+      "min": 2052269000,
+      "median": 2057226000,
+      "max": 2057603000,
+      "range": 5334000
+    },
+    "idle_guest_poll_percent": {
+      "n": 3,
+      "min": 84.23291567906928,
+      "median": 84.58934506952566,
+      "max": 85.15974270429462,
+      "range": 0.9268270252253359
+    },
+    "single_key_echo_ms": {
+      "n": 3,
+      "min": 0.039209,
+      "median": 0.040167,
+      "max": 0.072167,
+      "range": 0.032957999999999994
+    },
+    "input_command_echo_ms": {
+      "n": 3,
+      "min": 125.415459,
+      "median": 128.0655,
+      "max": 133.774541,
+      "range": 8.359082
+    },
+    "ping128_command_wall_ms": {
+      "n": 3,
+      "min": 38.252292,
+      "median": 40.148125,
+      "max": 41.38625,
+      "range": 3.133958
+    },
+    "stream128_command_wall_ms": {
+      "n": 3,
+      "min": 712.271292,
+      "median": 719.831333,
+      "max": 722.229583,
+      "range": 9.958291000000031
+    },
+    "storage_write_ack_ms": {
+      "n": 3,
+      "min": 156.699125,
+      "median": 163.177958,
+      "max": 166.255792,
+      "range": 9.556667000000004
+    },
+    "storage_reopen_read_ms": {
+      "n": 3,
+      "min": 54.77475,
+      "median": 58.16875,
+      "max": 63.641291,
+      "range": 8.866541000000005
+    },
+    "process_launch_execute_reap_ms": {
+      "n": 3,
+      "min": 165.286833,
+      "median": 166.749667,
+      "max": 169.37225,
+      "range": 4.085417000000007
+    },
+    "pipeline_128_bytes_ms": {
+      "n": 3,
+      "min": 371.828333,
+      "median": 371.937875,
+      "max": 378.568709,
+      "range": 6.740376000000026
+    },
+    "pipeline_payload_bytes_per_second": {
+      "n": 3,
+      "min": 338.1156364933479,
+      "median": 344.14349439405703,
+      "max": 344.24488033836843,
+      "range": 6.1292438450205395
+    },
+    "stream_payload_bytes_per_second": {
+      "n": 3,
+      "min": 5671.326814094237,
+      "median": 5690.221878685573,
+      "max": 5750.617841832098,
+      "range": 79.29102773786053
+    },
+    "udp_8x128_command_wall_ms": {
+      "n": 3,
+      "min": 35.583,
+      "median": 35.905208,
+      "max": 37.837583,
+      "range": 2.254583000000004
+    },
+    "udp_payload_bytes_per_second": {
+      "n": 3,
+      "min": 27063.039412427584,
+      "median": 28519.539560946145,
+      "max": 28777.787145547034,
+      "range": 1714.7477331194495
+    },
+    "tcp_8x128_command_wall_ms": {
+      "n": 3,
+      "min": 39.232834,
+      "median": 39.52875,
+      "max": 41.768625,
+      "range": 2.5357910000000032
+    },
+    "tcp_payload_bytes_per_second": {
+      "n": 3,
+      "min": 24516.009325181283,
+      "median": 25905.195585491572,
+      "max": 26100.587074591658,
+      "range": 1584.577749410375
+    },
+    "network_qemu_cpu_seconds": {
+      "n": 3,
+      "min": 0.07661274999999979,
+      "median": 0.07739945833333284,
+      "max": 0.08097749999999948,
+      "range": 0.004364749999999695
+    },
+    "span_cli_count": {
+      "n": 3,
+      "min": 90712,
+      "median": 91557,
+      "max": 97436,
+      "range": 6724
+    },
+    "span_cli_inner_max_tsc": {
+      "n": 3,
+      "min": 2493000,
+      "median": 2697000,
+      "max": 2804000,
+      "range": 311000
+    },
+    "span_cli_upper_max_tsc": {
+      "n": 3,
+      "min": 7621000,
+      "median": 7805000,
+      "max": 8432000,
+      "range": 811000
+    },
+    "span_gate_count": {
+      "n": 3,
+      "min": 284,
+      "median": 287,
+      "max": 289,
+      "range": 5
+    },
+    "span_gate_inner_max_tsc": {
+      "n": 3,
+      "min": 264000,
+      "median": 275000,
+      "max": 329000,
+      "range": 65000
+    },
+    "span_gate_upper_max_tsc": {
+      "n": 3,
+      "min": 9277000,
+      "median": 9955000,
+      "max": 10207000,
+      "range": 930000
+    },
+    "span_sys_count": {
+      "n": 3,
+      "min": 1043,
+      "median": 1043,
+      "max": 1043,
+      "range": 0
+    },
+    "span_sys_inner_max_tsc": {
+      "n": 3,
+      "min": 661000,
+      "median": 722000,
+      "max": 732000,
+      "range": 71000
+    },
+    "span_sys_upper_max_tsc": {
+      "n": 3,
+      "min": 1422000,
+      "median": 1545000,
+      "max": 1584000,
+      "range": 162000
+    },
+    "span_iret_count": {
+      "n": 3,
+      "min": 1327,
+      "median": 1330,
+      "max": 1332,
+      "range": 5
+    },
+    "span_iret_inner_max_tsc": {
+      "n": 3,
+      "min": 661000,
+      "median": 722000,
+      "max": 732000,
+      "range": 71000
+    },
+    "span_iret_upper_max_tsc": {
+      "n": 3,
+      "min": 9277000,
+      "median": 9955000,
+      "max": 10207000,
+      "range": 930000
+    },
+    "span_drop_count": {
+      "n": 3,
+      "min": 3,
+      "median": 3,
+      "max": 3,
+      "range": 0
+    },
+    "span_drop_inner_max_tsc": {
+      "n": 3,
+      "min": 2445000,
+      "median": 2648000,
+      "max": 2749000,
+      "range": 304000
+    },
+    "span_drop_upper_max_tsc": {
+      "n": 3,
+      "min": 2574000,
+      "median": 2790000,
+      "max": 2903000,
+      "range": 329000
+    },
+    "guest_live_frames": {
+      "n": 3,
+      "min": 1287,
+      "median": 1287,
+      "max": 1287,
+      "range": 0
+    },
+    "masked_callback_samples": {
+      "n": 3,
+      "min": 404010,
+      "median": 407993,
+      "max": 427004,
+      "range": 22994
+    },
+    "masked_callback_max_tsc": {
+      "n": 3,
+      "min": 2477000,
+      "median": 2681000,
+      "max": 2786000,
+      "range": 309000
+    },
+    "irq_callback_max_tsc": {
+      "n": 3,
+      "min": 117000,
+      "median": 123000,
+      "max": 143000,
+      "range": 26000
+    },
+    "rx_batch_high_water": {
+      "n": 3,
+      "min": 2,
+      "median": 2,
+      "max": 2,
+      "range": 0
+    },
+    "tx_outstanding_high_water": {
+      "n": 3,
+      "min": 1,
+      "median": 1,
+      "max": 1,
+      "range": 0
+    },
+    "network_stack_bytes": {
+      "n": 3,
+      "min": 12112,
+      "median": 12112,
+      "max": 12112,
+      "range": 0
+    },
+    "network_reserved_dma_bytes": {
+      "n": 3,
+      "min": 28984,
+      "median": 28984,
+      "max": 28984,
+      "range": 0
+    },
+    "warm_guest_reboot_to_input_roundtrip_ms": {
+      "n": 3,
+      "min": 2051.38525,
+      "median": 2057.860209,
+      "max": 2120.659417,
+      "range": 69.27416700000003
+    }
+  },
+  "files_sha256": {
+    "build.txt": "1679b18d7372f50b3273f86ca8b1245f728e60012f502f3f5694c9cdc21e4bbf",
+    "sample-001/serial.bin": "a33801e9e734c52d99ec16e3e6221ebebd238b4e31af8ba729207fcf2e975d89",
+    "sample-001/events.json": "a91929e8470e996cd4a04b112680985b51f30d00221b9ba96656faeb21eaf7f9",
+    "sample-001/qemu.txt": "d9b996c60d9a85a74d70bca99b41efae199cfd14d76fe346da46c1edd5a36875",
+    "sample-001/sample.json": "05c66ca04449de0edb5ba03a24dca98a869eb9604834e377777425dd946f50f4",
+    "sample-001/qemu-command.json": "488d6b5c0810261bc467e3ff5129b2ef9e40d42b946cb4cfc026333d9218bbc3",
+    "sample-003/serial.bin": "4b61b2b471fe20f232c79ba88427d12a7985f4fa5995bd63a92c8422b3616a3f",
+    "sample-003/events.json": "6d8dc694cc69085c38276f98744c9cc5174049be61ceacfaf0d7234075a06197",
+    "sample-003/qemu.txt": "d9b996c60d9a85a74d70bca99b41efae199cfd14d76fe346da46c1edd5a36875",
+    "sample-003/sample.json": "bcad6d23d29c5bbc2bc35e2c98544bddd7c31c2841329539ecba1e42ea89c426",
+    "sample-003/qemu-command.json": "488d6b5c0810261bc467e3ff5129b2ef9e40d42b946cb4cfc026333d9218bbc3",
+    "sample-002/serial.bin": "c16d37c0ea7d2b1cb3f706f24d92d49b197d053fec5a8e2396d5522c34a2bd10",
+    "sample-002/events.json": "a0398123d1319ebca57dbd2ca7b6310f9225d7fd8733736a5f9355a0979545d9",
+    "sample-002/qemu.txt": "d9b996c60d9a85a74d70bca99b41efae199cfd14d76fe346da46c1edd5a36875",
+    "sample-002/sample.json": "0f62b8ffea42ed4204e1c40781a796658972e55af524c27d869588c70818f62e",
+    "sample-002/qemu-command.json": "488d6b5c0810261bc467e3ff5129b2ef9e40d42b946cb4cfc026333d9218bbc3"
+  }
+}

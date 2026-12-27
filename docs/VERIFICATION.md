@@ -5,6 +5,51 @@ allocation, with host/parser and live zero-budget evidence. The dated sections
 below retain exact commits, passing gates and the four strict CPU/IRET failures.
 Earlier entries retain their original scope and dates.
 
+## December 27 reference boots
+
+Every command that refused to run on QEMU 11.2.0 has now run on the pinned
+`genos-q35-tcg-v4` environment: QEMU 11.1.2 with the pinned firmware.
+[Results, failures and hashes](evidence/december-27-reference-boots/README.md)
+are retained.
+
+| Command | Result | Last commit |
+| --- | --- | --- |
+| `test-recovery`, including all `test-recovery-transfer` cases | Passed | `58b604d6` |
+| `test-scripting`, `test-session-recovery` | Passed | `58b604d6` |
+| `test-pipelines`, normal, jobs and validation boots | Passed after fixes | `58b604d6` |
+| `test-console-modes`, `test_console_workflow.py` | Passed after a fix | `58b604d6` |
+| `test-network`, `test-virtio`, `test-power` | Passed | `58b604d6` |
+| `test_storage_selection.py`, `release_boot.py` | Passed | `58b604d6` |
+| `perf_console.py`, three samples, no budget | Passed after a fix | `58b604d6` |
+| `perf_console.py --budgets` with the v1 proposal | **Refused:** wrong profile | `58b604d6` |
+| `test-protections`, 188 mapping-access cases in four CPU profiles | Passed | `f1f93a6e` |
+| `release_protection.py` | Replayed 188 serial assertions | `f1f93a6e` |
+
+### Defects these boots found
+
+- **TCP refused new connections after a few back-to-back exchanges.** Blocking
+  exchanges discarded the peer's final ACK for the previous close. All four
+  LAST-ACK slots filled and the kernel refused the next request. The timing run
+  failed on its sixth exchange. The receive path now settles that ACK, and a
+  host test runs twelve consecutive exchanges.
+- Pipeline tracing exceeded the harness's serial byte budget. The kernel now
+  prints less; the budget is unchanged.
+- The shell with the console-mode fixture exceeded its 32 KiB executable limit.
+  The shell is smaller; the limit is unchanged.
+- `test-pipelines` missed its 90-second boot deadline once under load. Quiet runs
+  used 83 seconds. Job control now runs in its own boot, with the same deadline
+  and no step removed. A first attempt at this fix was wrong and failed; its
+  result is kept in the table.
+
+### Still open
+
+`perf_console.py` reports profile `perf-release-v2`, but the only budget file
+is frozen for v1. The documented `--budgets` command, and the `perf-console`
+step of `tools/qualification_run.py`, therefore cannot pass. A v2 proposal has to
+be declared before a qualifying run. The section below still holds: two containment
+failures, three unrun containment cases and the `test-xstate-metadata` failure. `cargo xtask test` has not run as one
+invocation on this revision.
+
 ## December 27 guest boots
 
 Clean `06c1203c` is the merged branch plus the fixes its first boots required.
@@ -43,17 +88,9 @@ because the host was short of disk space; they are pending.
 
 ### Refused outside the reference environment
 
-These commands check the pinned QEMU and firmware first, and stopped without
-booting a guest. `perf_console.py` and `release_protection.py` have the same
-check and were not started. `cargo xtask test` includes several of them, so the complete
-suite has not passed on this revision either.
-
-| Area | Commands |
-| --- | --- |
-| Storage | `test-recovery`, `test-recovery-transfer` |
-| Console and jobs | `test-scripting`, `test-pipelines`, `test-console-modes`, `test-console-workflow`, `test-session-recovery` |
-| Devices | `test-virtio`, `test-power` |
-| Latency and release | `perf_console.py` spans, `release_boot.py`, `release_protection.py` |
+The commands that check the pinned QEMU and firmware refused to run there. They
+have since run on the reference environment; see
+[the reference boots](#december-27-reference-boots).
 
 Fault containment with `--cpu-backend kvm` needs an x86 Linux host. The long
 `cargo xtask qualify` workloads have not been started.

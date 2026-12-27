@@ -1,0 +1,216 @@
+{
+  "status": "failed",
+  "commit": "3b211d8d872a126f315cda9152da3bf88a5e355a",
+  "source_clean": true,
+  "samples": [],
+  "host": {
+    "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "machdep.cpu.brand_string": "Apple M4 Pro",
+    "hw.model": "Mac16,7",
+    "hw.memsize": 51539607552
+  },
+  "profile": "genos-q35-tcg-v4-perf-release-v2",
+  "clock": "host monotonic serial wall; raw TCG TSC only in snapshots",
+  "cache_policy": "cold=fresh QEMU process/fresh seeded disk; warm=guest reboot/same process+disk; host caches not evicted",
+  "idle_policy": "guest poll TSC and dispatch resumptions include snapshot commands; no HLT; host QEMU CPU/RSS",
+  "budgets": {
+    "seconds_per_response": 120,
+    "serial_bytes_per_vm": 1048576,
+    "idle_seconds": 2,
+    "samples": 3,
+    "span_upper_tsc": null
+  },
+  "failures": [
+    "ValueError: guest failure: PERF_NET_FAILED"
+  ],
+  "limits_sha256": "8abf8825ff2162e80289c4e1160aadc435ee4ed60f828f4f0236683e14e11048",
+  "limits": {
+    "status": "frozen proposal for subsequent runs; not retroactive qualification",
+    "profile": "genos-q35-tcg-v4-perf-release-v1",
+    "source_commit": "1c69ae0a627430add3b39e151eea1eab9ff5569f",
+    "baseline_manifest_sha256": "34eebc280a9fc67e044d544446e6e397ee08f178ebac239cecf63b357bb6fbdb",
+    "rationale": "Three samples calibrate loose investigation triggers: twice worst observed wall plus 20ms (two 10ms host receive poll quanta), 25ms minimum; half lowest observed throughput. TCG host scheduling is uncontrolled. No original correctness bound is replaced or relaxed. A candidate run must freeze and evaluate its own declared acceptance budgets before qualification.",
+    "metrics": {
+      "cold_launch_to_input_roundtrip_ms": {
+        "ceiling": 4313,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 2115.842209,
+          "median": 2132.405708,
+          "max": 2146.00625,
+          "range": 30.164040999999997
+        }
+      },
+      "single_key_echo_ms": {
+        "ceiling": 25,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 0.051458,
+          "median": 0.082,
+          "max": 0.095875,
+          "range": 0.044417000000000005
+        }
+      },
+      "input_command_echo_ms": {
+        "ceiling": 740,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 358.056,
+          "median": 358.287666,
+          "max": 359.685208,
+          "range": 1.6292080000000055
+        }
+      },
+      "ping128_command_wall_ms": {
+        "ceiling": 226,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 100.611458,
+          "median": 102.046708,
+          "max": 102.798875,
+          "range": 2.1874169999999964
+        }
+      },
+      "stream128_command_wall_ms": {
+        "ceiling": 1617,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 790.484208,
+          "median": 792.480375,
+          "max": 798.310792,
+          "range": 7.826584000000025
+        }
+      },
+      "storage_write_ack_ms": {
+        "ceiling": 893,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 425.737667,
+          "median": 426.081584,
+          "max": 436.255,
+          "range": 10.517333000000008
+        }
+      },
+      "storage_reopen_read_ms": {
+        "ceiling": 330,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 147.153,
+          "median": 153.961709,
+          "max": 154.719625,
+          "range": 7.566625000000016
+        }
+      },
+      "process_launch_execute_reap_ms": {
+        "ceiling": 654,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 315.5175,
+          "median": 316.530042,
+          "max": 316.557,
+          "range": 1.0395000000000323
+        }
+      },
+      "pipeline_128_bytes_ms": {
+        "ceiling": 1189,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 583.942042,
+          "median": 584.09225,
+          "max": 584.152416,
+          "range": 0.21037400000000162
+        }
+      },
+      "udp_8x128_command_wall_ms": {
+        "ceiling": 474,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 222.257334,
+          "median": 222.677917,
+          "max": 226.815417,
+          "range": 4.5580830000000105
+        }
+      },
+      "udp_payload_bytes_per_second": {
+        "floor": 2257,
+        "unit": "returned payload bytes / whole command wall second",
+        "observed": {
+          "n": 3,
+          "min": 4514.684290618569,
+          "median": 4598.570050392558,
+          "max": 4607.272037196308,
+          "range": 92.58774657773847
+        }
+      },
+      "tcp_8x128_command_wall_ms": {
+        "ceiling": 941,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 439.812916,
+          "median": 445.559041,
+          "max": 460.399417,
+          "range": 20.586501000000055
+        }
+      },
+      "tcp_payload_bytes_per_second": {
+        "floor": 1112,
+        "unit": "returned payload bytes / whole command wall second",
+        "observed": {
+          "n": 3,
+          "min": 2224.1557269391587,
+          "median": 2298.236385691476,
+          "max": 2328.2626833996846,
+          "range": 104.10695646052591
+        }
+      },
+      "warm_guest_reboot_to_input_roundtrip_ms": {
+        "ceiling": 5389,
+        "unit": "host command wall milliseconds",
+        "observed": {
+          "n": 3,
+          "min": 2667.527709,
+          "median": 2672.757834,
+          "max": 2684.078875,
+          "range": 16.551166000000194
+        }
+      }
+    },
+    "sampled_masked_callback_ceiling_raw_tsc": 6362000,
+    "callback_scope": "Observed Rust callback only; raw CLI, nested already-masked and assembly spans remain unmeasured. This is not a complete IRQ-masked latency budget."
+  },
+  "environment": {
+    "reference_profile": "genos-q35-tcg-v4",
+    "reference_environment_match": true,
+    "execution_profile": "genos-q35-tcg-v4",
+    "cpu_backend": "tcg",
+    "cpu_model": "qemu64-v1,smep=on,smap=on",
+    "accelerator": "tcg,thread=single",
+    "reference_mismatches": [],
+    "firmware_path": "/Users/erzenkrasniqi/.genos-codex/qemu-11.1.2/share/qemu/edk2-x86_64-code.fd",
+    "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a",
+    "profile_sha256": "afac48c0d5072a9684cc950d36bbb53a746a4da591d3431cd7c018750affd3e5",
+    "rust": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: aarch64-apple-darwin\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "qemu": "QEMU emulator version 11.1.2\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+  },
+  "image_sha256": "d07e7ba5626ef4518e12e9298fa630fa94b2ae14fe134d6a97da12199c95ed45",
+  "files_sha256": {
+    "build.txt": "8c8c0220f94ca414fbb50ca9362c38c0f5545b49e9709b1140bdc528c91d5412",
+    "sample-001/serial.bin": "8e9f879882d4c66899f17f6ccb26ffaa70cf88743dae71d9d94cf8dde5615e03",
+    "sample-001/events.json": "6e2ed7abb9ee5b75eb0cd4140b97cf885cb53ba11c37b1f605d69b3d4ad40c07",
+    "sample-001/qemu.txt": "3e9e661f1dd6029b8a2c66dee2e90e25d0956bdf5f29d8477af1dc545c67653b",
+    "sample-001/sample.json": "74af620ccf6163270bd871c23d924d6a501a9e7091bd2ba835d60b8fc3cd59a9",
+    "sample-001/qemu-command.json": "8c2c8af23c21dab542eaee6a36a182c9a3def4193e068f96436d518c2db616d1"
+  }
+}

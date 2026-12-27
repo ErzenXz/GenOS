@@ -239,7 +239,10 @@ and a later candidate run evaluated against predeclared acceptance budgets remai
 local work before closing the full C5 measurement bullet. Hardware timing,
 independent reproduction and long-run console qualification remain separate rows.
 
-## Measured release v2 (guest run pending)
+## Measured release v2
+
+Three samples pass on clean `58b604d6`; see the
+[retained run](evidence/december-27-reference-boots/README.md).
 
 The collector now brackets the existing same-boot ping, stream, persistent
 write/read, WC/reap, pipeline and UDP/TCP commands with [BSP interval
@@ -264,7 +267,11 @@ It measures the terminal's polling share, not physical CPU sleep. Guest
 deltas include snapshot command work. The separate two-second host CPU
 and wakeup measurements retain their existing boundaries.
 
-## Candidate limits and Linux collection (guest run pending)
+## Candidate limits and Linux collection (v2 limits pending)
+
+**The command below cannot pass yet.** The collector reports profile v2, and the
+only budget file is frozen for v1, so evaluation stops with "wrong or empty
+performance budget". Declare v2 limits in a new file before a qualifying run.
 
 `python3 tools/perf_console.py --output build/perf-candidate --samples 3 --budgets docs/evidence/c5-performance/proposed-budgets.json`
 records the supplied limits and their digest before launch. Every sample must

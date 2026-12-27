@@ -30,20 +30,18 @@ a count of implemented features would overstate release readiness.
 | 10 · Stable console | Open | Review resource baselines and latency budgets, resolve unexplained failures, reproduce on an independent clean host and publish the supported profile and recovery instructions. |
 
 **Current verification** — The December 27 integration combines ten
-engineering branches and now boots. Serial, memory, network, SDK, protection
-and repeated release boots pass, after fixes for the defects those boots found.
-Fault containment passes 38 of 43 cases: two repeat known TCG failures and three
-have not run. All of this ran on QEMU 11.2.0, **not the pinned reference
-environment**, so recovery, console, pipeline, scripting, power and VirtIO checks
-refused to run. The [guest record](docs/VERIFICATION.md#december-27-guest-boots)
-lists every result and refusal; the
+engineering branches. Recovery, console, pipeline, scripting, power, VirtIO,
+network, protection and release boots pass on the pinned reference environment,
+after fixes for the defects those boots found. The
+[reference record](docs/VERIFICATION.md#december-27-reference-boots) lists every
+result, failure and commit. Fault containment passes 38 of 43 cases on QEMU
+11.2.0: two repeat known TCG failures and three have not run. The
 [host record](docs/VERIFICATION.md#december-27-eaek-merged-host-qualification)
 covers the merge.
 
-**Next engineering priority** — Run the refused guest commands on the pinned
-reference environment and fix what they find. Then close namespace growth and durable
-owner budgets. Retain failures and exact revision IDs when updating the
-evidence below.
+**Next engineering priority** — Declare a v2 latency budget, run the three
+remaining containment cases, then close namespace growth and durable owner
+budgets. Retain failures and exact revision IDs when updating the evidence below.
 
 The detailed F, S and C criteria below remain the release checklist. Older
 execution records and the [previous roadmap](docs/history/2026-09-08-roadmap-before-refresh.md)
@@ -201,6 +199,11 @@ after host transcript, update-child protocol and input-wakeup dispatch fixes;
 all original tests and deadlines remain enforced. F5.2, F7.2, SEC4/SEC5, N2 and
 full C3 job control remain Partial. The audit retains raw failed attempts and
 the final uninterrupted passing execution separately.
+
+The December 27 reference boots close C3 job control: **78/100**, including
+**51/60** kernel foundations, **6/8** bounded storage, **19/19** applications and
+terminal, and **2/13** console qualification. This counts checklist entries. It
+is not a stability claim.
 
 Current bounds matter: 9 managed asynchronous process slots including the shell;
 32 unified handles per process including 4 file and 4 socket handles; 8 child
@@ -960,8 +963,10 @@ choices, not prerequisites for GenOS's own launch/stream model.
   at every position. Both normal and validation workflows pass 106 ordered steps
   on clean `6af5440`, with fresh prompt commands, no jobs and exact frame
   baselines after every case; independent GFS2 decoding verifies saved bytes.
-- [ ] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
-  **Partial, local evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
+- [x] Add foreground/background ownership, whole-pipeline interruption and bounded job records; restore the terminal when a process exits or dies after changing its mode.
+  **Implemented, local evidence:** the [criterion checklist](docs/JOBS.md#acceptance-checklist-and-retained-evidence)
+  maps each clause to a guest boot on the reference environment. The history
+  below is superseded by the December 27 note at its end. The checklist also
   retains the bounded cooperative record/mode tests. The [native interruption slice](docs/JOBS.md#native-foreground-interruption)
   adds authenticated, bounded Ctrl-C delivery without a parked shell input call,
   actual pipeline-child cancellation/kill/reap, lifecycle latch cleanup and
@@ -985,12 +990,13 @@ choices, not prerequisites for GenOS's own launch/stream model.
   input/mode delegation, background-preserving interruption and delegated
   mode-owner exit/fault/kill restoration with live siblings remain open. These
   are implementation dependencies available here; the item remains Partial.
-  **December 27, host evidence only:** The shell retains two background
+  **December 27, reference guest evidence:** The shell retains two background
   pipelines with monotonic IDs, delegates foreground input under
   authentication, restores the mode after exit, fault or kill, and cancels a
-  whole pipeline while background work continues. Guest lifecycle and
-  reclamation evidence stays open. Where this differs from the text above,
-  this note is current.
+  whole pipeline while background work continues. Normal, jobs and validation
+  boots pass on clean `58b604d6` with exact frame baselines
+  ([transcripts](docs/evidence/december-27-reference-boots/README.md)). Where
+  this differs from the text above, this note is current.
 - [x] Add a small documented scripting language, startup/configuration handling and actionable errors. Do not advertise shell syntax without the corresponding execution semantics.
   **Implemented, local evidence:** the [criterion checklist](docs/SCRIPTING.md#acceptance-checklist-and-retained-evidence)
   maps the full bounded language, active `source`, optional startup/cwd

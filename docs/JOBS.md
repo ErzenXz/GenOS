@@ -1,4 +1,4 @@
-# Native interruption, console modes and cooperative job ownership (C3 partial)
+# Native interruption, console modes and job ownership (C3)
 
 Native foreground pipelines now use an authenticated, process-owned Ctrl-C
 latch independently of parked keyboard waits; see [the native slice](#native-foreground-interruption).
@@ -49,9 +49,9 @@ mark deliberately faults this diagnostic stage. The validation shell retains
 its earlier foreground wrapper and exercises delegation in the manager probe.
 
 Host tests cover group and record bounds, stale identities, mode restoration,
-partial control failure, timeout retention and cleanup. Guest execution of
-`cargo xtask test-pipelines` and `cargo xtask test-console-workflow` is pending.
-The older evidence below describes the revisions that produced it.
+partial control failure, timeout retention and cleanup. `cargo xtask
+test-pipelines` and `python3 tools/test_console_workflow.py` pass in the
+[reference guest boots](VERIFICATION.md#december-27-reference-boots). The older evidence below describes the revisions that produced it.
 
 The following sections describe the separate cooperative library in
 `kernel/src/jobs.rs`. Its stage and terminal hooks are independent of the
@@ -164,19 +164,36 @@ terminal. These host tests do not prove that a real prompt returns in QEMU.
 
 ## Acceptance checklist and retained evidence
 
+The guest column of this table closes the checklist. All three boots ran on clean
+`58b604d6` in the reference environment and end with no jobs and unchanged frame
+counts. Transcripts are in
+[the evidence folder](evidence/december-27-reference-boots/README.md).
+
+| Clause | What the guest shows |
+| --- | --- |
+| Foreground ownership | `fg 1` gives the parked `pipe` reader the keyboard (`pipeline key ready`). Before that, the same job in the background reads nothing while shell commands arrive intact. The manager probe checks exact child membership and revocation. |
+| Background execution | Pipelines 1 and 2 stay live across shell commands. A third `bg` is refused. `gen \| slow` starts in the background, survives cancellation of pipeline 4 and finishes `0,0` after `fg 3`. A background `gen` finishes under `waitfor %5` without coming forward. |
+| Whole-pipeline interruption | Ctrl-C stops all three stages of `gen \| cat \| hold` with status 130 while a separate background pipeline stays live. |
+| Mode restored after exit | In `pipe \| pipe` the first reader exits while its sibling lives. The sibling then takes the released mode, and the prompt echoes afterwards. |
+| Mode restored after death | In `pipe \| cat` the reader faults while `cat` is alive. `fg 1` then Ctrl-C kills a reader while pipeline 2 runs. The prompt echoes after both. |
+
+Killing one named member of a foreground group is not a shell operation; death of a
+single member is shown by the fault case. The entries below keep their original
+component evidence. Their "Missing" notes predate this table.
+
 This checklist expands **only** the Stage 7 C3 item beginning “Add
-foreground/background ownership”. Each unchecked entry is an application/runtime
+foreground/background ownership”. Each entry is an application/runtime
 criterion, not a missing external qualification. Component evidence is retained
 in `kernel/src/jobs_tests.rs` and uses the production controller, pipeline,
 stream pool and handle tables; its terminal backend is a host fixture. The native interruption workflow is distinct from these cooperative job operations. The existing normal boot/session
 recovery gates are regression coverage, not job-control acceptance evidence.
 
-- [ ] **Foreground ownership.** `fg_bg_restore_exact_modes_and_deny_background_changes`
+- [x] **Foreground ownership.** `fg_bg_restore_exact_modes_and_deny_background_changes`
   proves exclusive logical input ownership, repeated foreground acquisition,
   denial of background mode changes and foreground-busy rejection. Missing:
   bind exact live process incarnations to a job and route real keyboard/serial
   input exclusively to its foreground members, with authenticated mode changes.
-- [ ] **Background ownership and continued execution.**
+- [x] **Background ownership and continued execution.**
   `ctrl_c_stops_full_pipeline_without_polling_and_preserves_background_job`
   retains a live background job after foreground interruption;
   `background_mode_owner_death_discards_saved_mode_without_touching_foreground`
@@ -187,7 +204,7 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   without input authority. The [resumable runner](#resumable-native-pipeline-runner)
   completes the bounded execution-pump dependency; its interleaved host fixtures
   do not establish native scheduler membership or input isolation.
-- [ ] **Whole-pipeline interruption.** The [native execution record](#october-20-native-interruption-execution-record)
+- [x] **Whole-pipeline interruption.** The [native execution record](#october-20-native-interruption-execution-record)
   now retains actual foreground pipeline interruption through typed child
   capabilities, scheduler-blocked wait cancellation, subsequent prompt commands,
   repeat admission and exact frame baselines in normal/validation QEMU. The
@@ -218,7 +235,7 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   acknowledgements, cumulative deadline exhaustion and immutable completion.
   This is not a native foreground/background ownership result. See the
   [bounded contract and execution record](#resumable-native-pipeline-runner).
-- [ ] **Restore the terminal after a mode-changing process exits.**
+- [x] **Restore the terminal after a mode-changing process exits.**
   `every_shell_mode_snapshot_restores_after_revoking_input` covers exact mode
   snapshots and revoke-before-restore for complete jobs, backgrounding, kill and
   drop. `mode_changer_exit_restores_baseline_while_siblings_remain_pending`
@@ -230,7 +247,7 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   replacement input, a nonce command and exact frames. Still missing: mode/input
   delegation to foreground pipeline members and restoration while live siblings
   remain; the console-owner proof does not establish this group policy.
-- [ ] **Restore the terminal after a mode-changing process dies.**
+- [x] **Restore the terminal after a mode-changing process dies.**
   `mode_changer_death_with_full_pipe_restores_without_another_poll` retains 32
   logical death/reuse cycles, invalid/duplicate/stale controls, no extra poll,
   immediate baseline reset and exact-once stop. `previous_changer_death_cannot_reset_a_live_changers_mode`
@@ -244,11 +261,9 @@ recovery gates are regression coverage, not job-control acceptance evidence.
   sibling remains live. Calling `terminate_stage` with a logical index does not
   establish that native group policy.
 
-Status: **Partial, local host/reference-VM evidence**. The remaining dependencies are
-implementation work available in this repository. This item does not require
-physical hardware, an independent reviewer or a multi-day run; it is not marked
-Blocked. The native interruption slice and earlier mode-owner retirement fix do not close
-the complete roadmap item.
+Status: **Implemented, local reference-VM evidence.** It does not cover physical
+hardware, suspend signals, POSIX process groups or more than two background
+pipelines.
 
 ## Historical component execution record
 

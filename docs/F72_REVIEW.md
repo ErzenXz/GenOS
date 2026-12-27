@@ -59,8 +59,8 @@ and [result](evidence/f72-continuation/host-result.json), with 319 workspace inp
 checked against that revision. The [October 27 integration refresh](evidence/f72-integration-2026-10-27/README.md)
 now binds all 145 references and 321 production inputs to clean `00684c9`, including
 the target branch's newer implementation and test changes. The current map binds
-146 references to clean `06c1203c` in the
-[December 27 host run](evidence/december-27-booted-host/result.json). The historical runs
+146 references to clean `58b604d6` in the
+[December 27 host run](evidence/december-27-reference-boots/result.json). The historical runs
 remain retained, without being relabeled as current execution. The earlier multi-run map checked the test module
 but could miss changes in production dependencies such as storage/network
 implementation files; it did not establish current execution of those dependencies. The historical 143-reference map used clean

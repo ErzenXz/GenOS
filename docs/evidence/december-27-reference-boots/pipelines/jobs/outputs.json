@@ -1,0 +1,33 @@
+{
+  "frame_baseline": [
+    113382,
+    1281,
+    112101
+  ],
+  "steps": 69,
+  "nonce": "PIPE_1798377439029940000",
+  "fixture_sha256": "4f32ce2793bc5dac8d7c72ee580267058a4b4783811d5fb33d5aaa929c94fac2",
+  "generation": 1,
+  "outputs": {
+    "IN": {
+      "bytes": 512,
+      "sha256": "adeaa1923e04d370daac2ab09a819e85d636f4bdea5b5790609734b4b147f100"
+    },
+    "HALF": {
+      "bytes": 256,
+      "sha256": "102589b52cf1fac4f5d359dbe36cf082cc490efc5e5fd390cffea53e66f773d5"
+    },
+    "OUT": {
+      "bytes": 15,
+      "sha256": "861b85ffe80df5d9df6ce01876d2b8053b31e87ca53f28b509723e02f7477b19"
+    },
+    "APP": {
+      "bytes": 512,
+      "sha256": "d591507f95369901f100792e4c8ad1080837792655dc237aac5fe3eaa3601989"
+    },
+    "FULL": {
+      "bytes": 1048064,
+      "sha256": "cb6175520c74ec114d90fc84a47b90926385c96aed1f7e558051b1c05d389e98"
+    }
+  }
+}

@@ -85,8 +85,8 @@ the initial image plus stack. READ cwd never grants mutation permission.
 ## Local launch policy and budgets
 
 These changes have host checks, freestanding builds and
-[guest boots](VERIFICATION.md#december-27-guest-boots) outside the reference
-environment. Console and pipeline guest checks remain pending. Existing call numbers, ABI version, startup layout and disk format stay
+[reference guest boots](VERIFICATION.md#december-27-reference-boots), including
+the console and pipeline checks. Existing call numbers, ABI version, startup layout and disk format stay
 unchanged. Revert the kernel, runtime and shell together to roll back.
 
 * Call 55 requires a live lifecycle handle, executable and console grant at
